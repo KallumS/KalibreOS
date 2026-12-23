@@ -4,6 +4,7 @@
   try.py start IMAGE FOLDER                starts it; FOLDER keeps its disk, log and socket
   try.py start IMAGE FOLDER --drive        with an empty 24 GB drive in it too, to install on
   try.py start - FOLDER                    from that drive, with the stick taken out
+                                           (with swtpm about, it has a security chip too)
   try.py picture FOLDER OUT.png            what's on its screen
   try.py wait FOLDER [SECONDS]             until the bar is up; fails if it isn't in time
   try.py key FOLDER ctrl-alt-f2            presses keys
@@ -15,7 +16,7 @@
 Without /dev/kvm every instruction is imitated: a start takes minutes, and
 nothing about speed or sound can be learned from it.
 """
-import json, os, socket, subprocess, sys, time
+import json, os, shutil, socket, subprocess, sys, time
 
 def ask(folder, name, **args):
     s = socket.socket(socket.AF_UNIX); s.connect(f"{folder}/qmp"); f = s.makefile("rw")
@@ -50,6 +51,12 @@ def wait(folder, seconds=600):
         time.sleep(3)
     sys.exit("The desk never came up.")
 
+def chip(folder):
+    if not shutil.which("swtpm"): return []
+    os.makedirs(f"{folder}/chip", exist_ok=True)
+    subprocess.run(["swtpm", "socket", "--tpm2", "--daemon", "--terminate", "--tpmstate", f"dir={folder}/chip", "--ctrl", f"type=unixio,path={folder}/chip.sock"], check=True)
+    return ["-chardev", f"socket,id=chip,path={folder}/chip.sock", "-tpmdev", "emulator,id=chip,chardev=chip", "-device", "tpm-crb,tpmdev=chip"]
+
 def start(image, folder, drive=""):
     os.makedirs(folder, exist_ok=True)
     disk, inside = f"{folder}/disk.qcow2", f"{folder}/drive.qcow2"
@@ -70,7 +77,7 @@ def start(image, folder, drive=""):
         *(["-drive", f"if=none,id=inside,format=qcow2,file={inside}", "-device", "nvme,serial=inside,drive=inside,bootindex=2"] if drive or image == "-" else []),
         "-device", "usb-tablet", "-device", "usb-kbd", "-device", "virtio-vga,xres=1280,yres=800", "-display", "none",
         "-device", "intel-hda", "-device", "hda-duplex,audiodev=a", "-audiodev", "none,id=a",
-        "-nic", "user,model=virtio-net-pci", "-chardev", f"socket,id=line,path={folder}/line,server=on,wait=off,logfile={folder}/serial.log,logappend=on", "-serial", "chardev:line", "-qmp", f"unix:{folder}/qmp,server,nowait",
+        "-nic", "user,model=virtio-net-pci", "-chardev", f"socket,id=line,path={folder}/line,server=on,wait=off,logfile={folder}/serial.log,logappend=on", "-serial", "chardev:line", "-qmp", f"unix:{folder}/qmp,server,nowait", *chip(folder),
         "-pidfile", f"{folder}/pid"], stdout=open(f"{folder}/qemu.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
 
 def main(what, *a):
