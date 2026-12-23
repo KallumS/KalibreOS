@@ -10,8 +10,7 @@ tools/test-sound.sh > "$T/sound" 2>&1 & b=$!
 bad=0
 wait $a || { bad=1; echo "SERVICES"; grep -vE "Compiling|^test .* ok$" "$T/services" | tail -40; }
 wait $b || { bad=1; echo "SOUND"; cat "$T/sound"; }
-tools/test-asio.sh > "$T/asio" 2>&1 & d=$!
-wait $d || { bad=1; echo "ASIO"; cat "$T/asio"; }
+tools/test-asio.sh > "$T/asio" 2>&1 || { bad=1; echo "ASIO"; cat "$T/asio"; }
 wait $c || { bad=1; echo "WINDOWS"; tail -40 "$T/ui"; }
 grep -hE "^test result|tests passed" "$T"/*; grep -c '^ok' "$T/sound" | sed 's/$/ of the sound walls hold/'
 grep -c '^ok' "$T/asio" | sed 's/$/ of 3 for ASIO/'
