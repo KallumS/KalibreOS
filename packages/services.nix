@@ -1,0 +1,21 @@
+# KalibreOS's services: one program each, so any can be replaced alone.
+{ rustPlatform, lib, bubblewrap }:
+rustPlatform.buildRustPackage {
+  pname = "kalibre-services";
+  version = "0.1.0";
+  src = lib.fileset.toSource {
+    root = ./..;
+    fileset = lib.fileset.unions [ ../services ../apps ];
+  };
+  sourceRoot = "source/services";
+  cargoLock.lockFile = ../services/Cargo.lock;
+  nativeCheckInputs = [ bubblewrap ];
+  # Nix builds inside walls of its own, where bubblewrap can't build more:
+  # these run in tools/test.sh and on CI instead.
+  checkFlags = [
+    "--skip=sandbox::tests::an_app_sees_nothing_it_wasnt_given"
+    "--skip=sandbox::tests::what_was_allowed_is_there_and_no_more"
+    "--skip=tests::finds_connects_and_corrects"
+  ];
+  meta.license = lib.licenses.gpl3Only;
+}

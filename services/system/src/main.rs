@@ -5,6 +5,7 @@
 //! does only what's listed in `call`. Only the person at the desk may ask.
 
 mod install;
+mod reach;
 mod release;
 
 use kos_bus::{run, text, Fault, Hub, Peer, Result, Service};
@@ -238,6 +239,13 @@ impl Service for System {
             "install" => job("installing", &|| self.install(p)),
             "restart" => run("systemctl", &["reboot"]).map(|_| json!(true)),
             "turn_off" => run("systemctl", &["poweroff"]).map(|_| json!(true)),
+            "networks" => reach::networks(),
+            "join" => reach::join(text(p, "name")?, p["password"].as_str().unwrap_or("")),
+            "leave" => reach::leave(text(p, "name")?),
+            "bluetooth" => reach::bluetooth(p["look"] == json!(true)),
+            "bluetooth_join" => reach::bluetooth_join(text(p, "address")?, p["on"] != json!(false)),
+            "zones" => reach::zones(),
+            "set_zone" => reach::set_zone(text(p, "zone")?),
             "sleep" => run("systemctl", &["suspend"]).map(|_| json!(true)),
             _ => Err(Fault(format!("The system has no “{method}”."))),
         }

@@ -148,6 +148,7 @@ impl Audio {
         }
         let (auto, size) = (s.settings.auto, s.settings.size);
         s.buffer = Buffer::new(size, auto);
+        s.settings.size = s.buffer.size();
         s.settings.save()?;
         drop(s);
         self.set_up();
@@ -247,8 +248,9 @@ fn follow(program: &'static str, args: &'static [&'static str], mut read: impl F
 
 fn main() -> Result<()> {
     let hub = Hub::default();
-    let settings = Settings::open(kos_bus::data_dir().join("sound.json"));
+    let mut settings = Settings::open(kos_bus::data_dir().join("sound.json"));
     let buffer = Buffer::new(settings.size, settings.auto);
+    settings.size = buffer.size();
     let audio = Arc::new(Audio {
         state: Mutex::new(State { graph: Graph::default(), settings, buffer, late: 0, load: 0.0 }),
         hub: hub.clone(),
