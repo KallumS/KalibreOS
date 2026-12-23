@@ -20,7 +20,7 @@ in
   # piece, would stop at them. So they're put in a folder and copied as that.
   system.build.image = lib.mkForce (config.image.repart.image.overrideAttrs {
     postPatch = ''
-      mkdir -p links
+      mkdir -p links; chmod u+w $finalRepartDefinitions/ $finalRepartDefinitions/*
       for f in $finalRepartDefinitions/*.conf; do
         while read -r p; do
           [ -L "$p" ] || continue
