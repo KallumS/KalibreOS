@@ -67,11 +67,11 @@ Switch it on under **AI** in the bar, and follow Settings › AI Control to conn
 
 ## Updates
 
-**KalibreOS › Updates…**. It gets the update while you work, and starts it the next time you restart. If it doesn't start well, the computer goes back to the one before by itself; if you'd just rather have the old one, **Go Back to the Build Before**.
+**KalibreOS › Updates…**. It gets the update while you work, and starts it the next time you restart. If it doesn't start well, the computer goes back to the one before by itself, and says so; if you'd just rather have the old one, **Go Back to the Build Before**.
 
 ## Putting it on a drive
 
-**KalibreOS › Install on a Drive…**, from the stick. **It erases the whole drive you choose.** The password you type unlocks the drive and the screen. Nobody can get it back for you.
+**KalibreOS › Install on a Drive…**, from the stick. **It erases the whole drive you choose.** The password you type unlocks the drive and the screen. A computer with a security chip (most since 2016) unlocks the drive for you; others ask for it at start-up too. Nobody can get it back for you.
 
 ## If something's wrong
 

@@ -1,6 +1,6 @@
 # What's done, and what isn't
 
-**Done**: made, and checked by a test or by using it. **Made**: written and put in the system, but not yet tried on a real computer. **Partly**: some of it. **Not**: none of it.
+**Done**: made, and checked by a test or by using it. **Made**: written and put in the system, but not yet tried on a real computer. **Partly**: some of it. **Not**: none of it. **Tried**: done from end to end in a virtual computer, not yet a real one.
 
 KalibreOS has been built and tried on machines with no sound card, no graphics card and no thumb stick. **Nothing here has been measured on real hardware yet**, latency included.
 
@@ -24,8 +24,8 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 | Explicit permissions | Done | Files, microphone, camera, network. |
 | No recording without permission | Done | Checked by attacking it at every build. |
 | Verified updates | Done | Signed, checked, older builds refused. **Needs your key**: see below. |
-| Automatic going back | Made | Three tries, then the build before. |
-| Hardware-backed encryption | Made | On an installed drive: LUKS2 and the TPM. A stick isn't encrypted. |
+| Automatic going back | Tried | A broken update was tried three times, then the build before came back by itself. |
+| Hardware-backed encryption | Tried | On an installed drive: LUKS2 and the TPM. A stick isn't encrypted. Without a TPM, the password is asked for at start-up as well as at the lock screen. |
 | Reproducible configurations | Done | |
 | Activity auditing | Partly | Apps, permissions, sound, the AI and the system. Not each file an app opens. |
 | Secure Boot | Not | Has to be off. |
@@ -57,7 +57,7 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 | Native, Linux (AppImage), web | Made | |
 | Windows | Made | Wine. Many apps work; copy-protected ones often don't. |
 | Flathub | Made | |
-| Containers to build software in | Made | Each sees only its own folder in Workshops. |
+| Containers to build software in | Tried | Each sees only its own folder in Workshops. |
 | Kalibre | Made | Comes with it. |
 
 ## The desk
