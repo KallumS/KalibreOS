@@ -70,10 +70,13 @@ timeout 2 pw-play --target speakers -P '{ node.name=player }' "$T/tone.wav" > /d
 expect "it can still play" "$(PIPEWIRE_REMOTE=pipewire-0 pw-link -l | grep -q 'player:output_FL' && echo yes)" yes
 unset PIPEWIRE_REMOTE
 if command -v parec > /dev/null; then
-  for door in record:sound play:nothing; do
-    timeout 2 parec --server "unix:$T/run/kalibre/sound-${door%:*}-pulse" --device=mic > "$T/p.raw" 2>/dev/null
-    expect "the same by PulseAudio, ${door%:*}" "$(heard "$T/p.raw")" "${door#*:}"
+  # Both at once, until the one that may hears something: the other had just as long.
+  for door in record play; do
+    timeout 12 parec --latency-msec=20 --server "unix:$T/run/kalibre/sound-$door-pulse" --device=mic > "$T/$door.raw" 2>/dev/null & pids+=($!)
   done
+  for _ in $(seq 20); do sleep 0.5; [ "$(heard "$T/record.raw")" = sound ] && break; done; sleep 1
+  expect "the same by PulseAudio: allowed" "$(heard "$T/record.raw")" sound
+  expect "the same by PulseAudio: not" "$(heard "$T/play.raw")" nothing
 else echo "skip  PulseAudio: parec isn’t here"; fi
 [ $bad = 0 ] || { grep -iE "error|warn|kalibre|perm" "$T"/*.log | head -20; }
 exit $bad
