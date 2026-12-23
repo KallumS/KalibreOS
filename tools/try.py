@@ -43,7 +43,9 @@ def bar_is_up(folder):
 def wait(folder, seconds=600):
     until = time.time() + float(seconds)
     while time.time() < until:
-        if bar_is_up(folder): return print("The desk is up.")
+        try:
+            if bar_is_up(folder): return print("The desk is up.")
+        except (FileNotFoundError, ConnectionError): pass # not switched on yet
         time.sleep(3)
     sys.exit("The desk never came up.")
 
