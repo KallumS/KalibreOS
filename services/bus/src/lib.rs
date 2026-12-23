@@ -72,8 +72,17 @@ impl Peer {
         std::fs::read_link(format!("/proc/{}/exe", self.pid))
             .ok()
             .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+            // Another person's program can't be looked into, only which service it is.
+            .or_else(|| service(&std::fs::read_to_string(format!("/proc/{}/cgroup", self.pid)).ok()?))
             .unwrap_or_else(|| "unknown".into())
     }
+}
+
+/// The service a program was started as, from its /proc/PID/cgroup.
+fn service(cgroup: &str) -> Option<String> {
+    let last = cgroup.trim().rsplit('/').next()?;
+    let name = last.strip_suffix(".service").or_else(|| last.strip_suffix(".scope"))?;
+    Some(name.into())
 }
 
 pub trait Service: Send + Sync + 'static {
@@ -278,6 +287,18 @@ pub fn run(program: &str, args: &[&str]) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn knows_a_service_by_its_place() {
+        let place = |s: &str| service(&format!("0::/user.slice/user-1000.slice/user@1000.service/{s}\n"));
+        assert_eq!(place("app.slice/kos-apps.service").as_deref(), Some("kos-apps"));
+        assert_eq!(place("app.slice/kalibre-app-windows.notes-5.scope").as_deref(), Some("kalibre-app-windows.notes-5"));
+        assert_eq!(service("0::/\n"), None);
+        // Someone else's program is named all the same (pid 1 is root's).
+        if unsafe { libc::getuid() } != 0 && std::fs::read_to_string("/proc/1/cgroup").is_ok_and(|c| service(&c).is_some()) {
+            assert_ne!(Peer { pid: 1, uid: 0 }.program(), "unknown");
+        }
+    }
 
     struct Echo;
     impl Service for Echo {

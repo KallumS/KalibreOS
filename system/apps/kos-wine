@@ -12,6 +12,7 @@ if [ ! -e "$WINEPREFIX/kalibre-ready" ]; then
   done
   export WINEDLLPATH="$KOS_WINEASIO/lib/wine"
   wine regsvr32 wineasio64.dll; wine 'C:\windows\syswow64\regsvr32.exe' wineasio32.dll
+  wineserver --wait # a program started while Windows shuts down has no desktop to open on
   touch "$WINEPREFIX/kalibre-ready"
 fi
 export WINEDLLPATH="$KOS_WINEASIO/lib/wine"
