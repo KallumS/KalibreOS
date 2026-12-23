@@ -96,20 +96,23 @@ in
       '';
     };
 
-    # Once, after installing: the name and password given to the installer.
+    # Who this computer is for: the name and password given to the installer,
+    # once. The name is given again at each start, as each build says “Me”.
     kos-person = {
       description = "Who this computer is for";
       wantedBy = [ "multi-user.target" ];
       before = [ "greetd.service" ];
-      unitConfig.ConditionPathExists = "/var/lib/kalibre/person.json";
       serviceConfig = { Type = "oneshot"; RemainAfterExit = true; };
       path = [ pkgs.jq pkgs.shadow ];
       script = ''
         f=/var/lib/kalibre/person.json
-        jq -r '"me:" + .password' "$f" | chpasswd -e
-        usermod --comment "$(jq -r .name "$f")" me
-        touch /var/lib/kalibre/lock
-        rm "$f"
+        if [ -e "$f" ]; then
+          jq -r '"me:" + .password' "$f" | chpasswd -e
+          jq -r .name "$f" > /var/lib/kalibre/name
+          touch /var/lib/kalibre/lock
+          rm "$f"
+        fi
+        [ ! -e /var/lib/kalibre/name ] || usermod --comment "$(cat /var/lib/kalibre/name)" me
       '';
     };
 

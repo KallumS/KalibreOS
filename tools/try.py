@@ -9,6 +9,7 @@
   try.py key FOLDER ctrl-alt-f2            presses keys
   try.py type FOLDER "words"               types
   try.py click FOLDER X Y                  clicks (of 1280 by 800)
+  try.py say FOLDER "words"                types on its serial line (the drive's password, on a trial image)
   try.py stop FOLDER
 
 Without /dev/kvm every instruction is imitated: a start takes minutes, and
@@ -69,7 +70,7 @@ def start(image, folder, drive=""):
         *(["-drive", f"if=none,id=inside,format=qcow2,file={inside}", "-device", "nvme,serial=inside,drive=inside,bootindex=2"] if drive or image == "-" else []),
         "-device", "usb-tablet", "-device", "usb-kbd", "-device", "virtio-vga,xres=1280,yres=800", "-display", "none",
         "-device", "intel-hda", "-device", "hda-duplex,audiodev=a", "-audiodev", "none,id=a",
-        "-nic", "user,model=virtio-net-pci", "-serial", f"file:{folder}/serial.log", "-qmp", f"unix:{folder}/qmp,server,nowait",
+        "-nic", "user,model=virtio-net-pci", "-chardev", f"socket,id=line,path={folder}/line,server=on,wait=off,logfile={folder}/serial.log,logappend=on", "-serial", "chardev:line", "-qmp", f"unix:{folder}/qmp,server,nowait",
         "-pidfile", f"{folder}/pid"], stdout=open(f"{folder}/qemu.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
 
 def main(what, *a):
@@ -77,6 +78,8 @@ def main(what, *a):
     elif what == "picture":
         ask(a[0], "screendump", filename=os.path.abspath(a[1]), format="png"); time.sleep(0.5)
     elif what == "wait": wait(*a)
+    elif what == "say":
+        s = socket.socket(socket.AF_UNIX); s.connect(f"{a[0]}/line"); s.sendall((a[1] + "\n").encode()); time.sleep(1)
     elif what == "key": keys(a[0], a[1])
     elif what == "type":
         named = {" ": "spc", "\n": "ret", "-": "minus", "/": "slash", ".": "dot", ",": "comma", "=": "equal", ";": "semicolon", "'": "apostrophe"}

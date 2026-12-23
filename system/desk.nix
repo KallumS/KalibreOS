@@ -16,13 +16,16 @@ let
     # A keyboard chosen in Settings is read from the person's own file.
     exec labwc -C ${look}/etc/xdg/labwc
   '';
+  # What the lock screen says; the ring in its middle is swaylock's.
+  lockWords = pkgs.runCommand "kalibre-lock.png" { nativeBuildInputs = [ pkgs.librsvg ]; FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.inter ]; }; } "rsvg-convert ${./desk/lock.svg} -o $out";
   lock = pkgs.writeShellScriptBin "kos-lock" ''
     # Without a password there's nothing to lock with: a stick is unlocked.
     [ -e /var/lib/kalibre/lock ] || exit 0
-    exec ${pkgs.swaylock}/bin/swaylock --daemonize --color 111418 --font Inter --font-size 20 --indicator-radius 70 --indicator-thickness 6 \
+    exec ${pkgs.swaylock}/bin/swaylock --daemonize --image ${lockWords} --scaling center --color 111418 --indicator-idle-visible --font Inter --font-size 20 --indicator-radius 70 --indicator-thickness 6 \
       --inside-color 1A1D23 --ring-color A9AFBA --key-hl-color FFF200 --bs-hl-color F2F4F7 --line-color 111418 --separator-color 111418 --text-color F2F4F7 \
       --inside-ver-color 1A1D23 --ring-ver-color FFF200 --text-ver-color F2F4F7 --line-ver-color 111418 \
-      --inside-wrong-color 1A1D23 --ring-wrong-color F2F4F7 --text-wrong-color F2F4F7 --line-wrong-color 111418
+      --inside-wrong-color 1A1D23 --ring-wrong-color F2F4F7 --text-wrong-color F2F4F7 --line-wrong-color 111418 \
+      --inside-clear-color 1A1D23 --ring-clear-color A9AFBA --text-clear-color F2F4F7 --line-clear-color 111418
   '';
 in
 {
