@@ -25,10 +25,11 @@ in
         while read -r p; do
           [ -L "$p" ] || continue
           cp -P "$p" links/
-          sed -i "\\|^CopyFiles=$p\$|d" "$f"
-        done < <(sed -n 's|^CopyFiles=\(/nix/store/[^:/]*\)$|\1|p' "$f")
-        if grep -q '^CopyFiles=/nix/store/[^:/]*$' "$f"; then echo "CopyFiles=$PWD/links:/nix/store" >> "$f"; fi
+          sed -i "\\|^CopyFiles=$p:$p\$|d" "$f"
+          links=$f
+        done < <(sed -n 's|^CopyFiles=\(/nix/store/[^:/]*\):/nix/store/[^:/]*$|\1|p' "$f")
       done
+      [ -z "''${links:-}" ] || echo "CopyFiles=$PWD/links:/nix/store" >> "$links"
       ls -l links
     '';
   });
