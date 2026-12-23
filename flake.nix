@@ -14,23 +14,34 @@
           { nixpkgs.hostPlatform = system; nixpkgs.overlays = [ self.overlays.default ]; kalibre.build = said; }
         ] ++ more;
       };
+      trial = { lib, pkgs, ... }: {
+        boot.kernelPackages = pkgs.linuxPackages;
+        nixpkgs.overlays = [ (_: _: { kalibre-daw = pkgs.writeShellScriptBin "kalibre" "exec foot"; }) ];
+        boot.kernelParams = [ "console=ttyS0" "systemd.journald.forward_to_console=1" ];
+        boot.consoleLogLevel = lib.mkForce 5;
+        systemd.services.kos-health.environment.KOS_HEALTH_SECS = "900";
+        systemd.services.try-orders = {
+          wantedBy = [ "multi-user.target" ];
+          path = [ "/run/current-system/sw" pkgs.curl pkgs.python3 ];
+          script = "n=1; while sleep 3; do curl -sf http://10.0.2.2:8123/order-$n -o /tmp/order || continue; echo \"ORDER $n\"; bash /tmp/order 2>&1 | sed 's/^/SAID /' || true; echo \"DONE $n\"; n=$((n + 1)); done";
+        };
+      };
     in
     {
       overlays.default = final: prev: { kalibre-daw = final.callPackage ./packages/kalibre.nix { }; };
       nixosModules.default = ./system;
       nixosConfigurations = {
         kalibreos = make [ ];
-        # For trying in a virtual computer (tools/try.sh): not the slow parts,
-        # and it says what it's doing on a serial line.
-        try = make [
-          ({ lib, pkgs, ... }: {
-            boot.kernelPackages = pkgs.linuxPackages;
-            nixpkgs.overlays = [ (_: _: { kalibre-daw = pkgs.writeShellScriptBin "kalibre" "exec foot"; }) ];
-            boot.kernelParams = [ "console=ttyS0" "systemd.journald.forward_to_console=1" ];
-            boot.consoleLogLevel = lib.mkForce 5;
-            systemd.services.kos-health.environment.KOS_HEALTH_SECS = "900";
-          })
-        ];
+        # For trying in a virtual computer (tools/try.py), and never anywhere
+        # else: without the slow parts, saying what it's doing on a serial
+        # line, and doing as the machine it's imitated on tells it.
+        try = make [ trial ];
+        # What `try` updates to: one that's well, and one whose desk never comes.
+        try-next = make [ trial { environment.etc."kalibre/next".text = "It updated."; } ];
+        try-broken = make [ trial ({ lib, ... }: {
+          systemd.user.services.kalibre-bar.enable = lib.mkForce false;
+          systemd.services.kos-health.environment.KOS_HEALTH_SECS = lib.mkForce "240";
+        }) ];
       };
       packages.${system} = {
         kernel = (pkgs.callPackage ./system/kernel-package.nix { }).kernel;
