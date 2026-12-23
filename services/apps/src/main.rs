@@ -66,7 +66,7 @@ impl Apps {
                 let asks: Vec<Value> = a.asks().iter().map(|(p, why)| json!({"permission": p, "reason": why})).collect();
                 json!({"id": a.id, "name": a.name, "kind": a.kind, "about": a.about, "icon": a.icon, "opens": a.opens,
                        "in_bar": a.in_bar, "running": open.contains(a.id.as_str()), "asks": asks,
-                       "added": self.own.join(format!("{}.toml", a.id)).exists()})
+                       "added": a.kind == Kind::Flatpak || self.own.join(format!("{}.toml", a.id)).exists()})
             })
             .collect::<Vec<_>>())
     }
@@ -161,9 +161,12 @@ impl Apps {
         Ok(json!(true))
     }
 
-    /// Adds a Windows program, a Linux app in one file, a web page or a container.
+    /// Adds a Windows program, a Linux app in one file, one from Flathub, a web page or a container.
     fn add(&self, p: &Value) -> Result<Value> {
         let what = text(p, "what")?;
+        if is_on_flathub(what) {
+            return self.fetch(what);
+        }
         let a = made_from(what, p["name"].as_str())?;
         a.check()?;
         if self.all().iter().any(|b| b.id == a.id) {
@@ -182,20 +185,50 @@ impl Apps {
         Ok(json!({"id": a.id, "name": a.name}))
     }
 
+    /// Brings an app from Flathub. Only for this person, so it needs no password.
+    fn fetch(&self, id: &str) -> Result<Value> {
+        if flatpaks().iter().any(|a| a.id == id) {
+            return Err(Fault(format!("{id} is already installed.")));
+        }
+        kos_bus::run("flatpak", &["install", "--user", "--noninteractive", "flathub", id])
+            .map_err(|e| Fault(format!("{id} didn’t come from Flathub. Check the name and the network, then try again. ({e})")))?;
+        let name = flatpaks().into_iter().find(|a| a.id == id).map(|a| a.name).unwrap_or_else(|| id.into());
+        kos_bus::log("app.added", json!({"app": id, "name": name, "from": "Flathub"}));
+        self.hub.tell("changed", json!({}));
+        Ok(json!({"id": id, "name": name}))
+    }
+
+    /// Opens a program that was double-clicked, adding it the first time.
+    fn open_program(self: &Arc<Self>, path: &Path) -> Result<Value> {
+        let what = path.to_string_lossy();
+        let a = made_from(&what, None)?;
+        if !self.all().iter().any(|b| b.id == a.id) {
+            self.add(&json!({"what": what}))?;
+        }
+        self.open(&a.id, vec![])
+    }
+
     /// Takes an app out. What it kept goes to the Bin, not away.
     fn remove(&self, id: &str) -> Result<Value> {
         let a = self.find(id)?;
+        if a.kind == Kind::Flatpak {
+            kos_bus::run("flatpak", &["uninstall", "--user", "--noninteractive", id])?;
+            return self.removed(&a, &kos_bus::home().join(".var/app").join(id));
+        }
         let file = self.own.join(format!("{id}.toml"));
         if !file.exists() {
             return Err(Fault(format!("{} is part of KalibreOS and stays.", a.name)));
         }
         std::fs::remove_file(file)?;
-        let kept = kos_bus::data_dir().join("homes").join(id);
+        self.removed(&a, &kos_bus::data_dir().join("homes").join(id))
+    }
+
+    fn removed(&self, a: &App, kept: &Path) -> Result<Value> {
         if kept.exists() {
             kos_bus::run("gio", &["trash", &kept.to_string_lossy()])?;
         }
-        let _ = kos_bus::call("permit", "forget", json!({"app": id}));
-        kos_bus::log("app.removed", json!({"app": id, "name": a.name}));
+        let _ = kos_bus::call("permit", "forget", json!({"app": a.id}));
+        kos_bus::log("app.removed", json!({"app": a.id, "name": a.name}));
         self.hub.tell("changed", json!({}));
         Ok(json!(true))
     }
@@ -277,15 +310,28 @@ fn made_from(what: &str, name: Option<&str>) -> Result<App> {
             a.wants.files.insert("Documents".into(), "To open and save your work.".into());
             Ok(a)
         }
-        _ => Err("KalibreOS can add a Windows program (.exe or .msi), a Linux app (.AppImage) or a web address.".into()),
+        _ => Err("KalibreOS can add a Windows program (.exe or .msi), a Linux app (.AppImage), a web address, or an app on Flathub by its whole name, such as org.blender.Blender.".into()),
     }
+}
+
+/// Is it a program itself, not something a program opens?
+fn is_a_program(end: &str) -> bool {
+    matches!(end, "exe" | "msi" | "appimage")
+}
+
+/// Is it an app's name on Flathub, as org.blender.Blender is?
+fn is_on_flathub(what: &str) -> bool {
+    let parts: Vec<&str> = what.split('.').collect();
+    parts.len() >= 3
+        && parts.iter().all(|p| p.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-'))
+        && !is_a_program(&parts[parts.len() - 1].to_lowercase())
 }
 
 fn flatpaks() -> Vec<App> {
     if !kos_bus::on_path("flatpak") {
         return vec![];
     }
-    let out = kos_bus::run("flatpak", &["list", "--app", "--columns=application,name,description"]).unwrap_or_default();
+    let out = kos_bus::run("flatpak", &["list", "--user", "--app", "--columns=application,name,description"]).unwrap_or_default();
     out.lines()
         .filter_map(|l| {
             let mut w = l.split('\t');
@@ -350,6 +396,13 @@ impl Service for Door {
             "open_file" => {
                 let path = PathBuf::from(text(p, "path")?);
                 let end = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+                if is_a_program(&end) {
+                    // Only a person's double-click adds one: an AI's “open” doesn't.
+                    if p["add"] != json!(true) {
+                        return Err("It’s an app. Add it in Settings › Apps.".into());
+                    }
+                    return apps.open_program(&path);
+                }
                 let a = apps.all().into_iter().find(|a| a.opens.contains(&end));
                 let a = a.ok_or_else(|| Fault(format!("No app opens .{end} files. Add one in Settings › Apps.")))?;
                 apps.open(&a.id, vec![path])
@@ -397,6 +450,25 @@ mod tests {
         assert!(a.check().is_ok() && toml::from_str::<App>(&toml::to_string(&a).unwrap()).is_ok());
         assert!(made_from("/nowhere/x.exe", None).is_err());
         assert!(made_from("container:fedora", None).unwrap().exec.contains(&"fedora".to_string()));
+    }
+
+    #[test]
+    fn a_program_double_clicked_becomes_an_app() {
+        for end in ["exe", "msi", "appimage"] {
+            assert!(is_a_program(end), "{end}");
+        }
+        assert!(!is_a_program("wav") && !is_a_program(""));
+    }
+
+    #[test]
+    fn a_flathub_name_is_told_from_a_file() {
+        for yes in ["org.audacityteam.Audacity", "org.blender.Blender", "io.github.some_one.App-2"] {
+            assert!(is_on_flathub(yes), "{yes}");
+        }
+        // The last would be taken for an option, not a name.
+        for no in ["My Synth.exe", "a.b.exe", "/home/me/org.a.B", "org.a.B.AppImage", "audacity", "org..Audacity", "a.b", "https://a.b.c", "-u.b.c"] {
+            assert!(!is_on_flathub(no), "{no}");
+        }
     }
 
     #[test]

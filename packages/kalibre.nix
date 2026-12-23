@@ -31,6 +31,10 @@ stdenv.mkDerivation {
       --replace-fail '    std::unique_ptr<PluginManager> plugins;' '    std::unique_ptr<theme::LookAndFeel> look;   // made first, gone last
     std::unique_ptr<PluginManager> plugins;'
     sed -i '0,/#include/s//#include "Theme.h"\n#include/' Source/App/Main.cpp
+    # And no menu in its menu bar opens until a right-click menu has: only that
+    # one gave menus their windows.
+    substituteInPlace Source/App/Uikf.cpp \
+      --replace-fail 'kf::ui::setClipboard (&' 'readyDrawnMenus(); kf::ui::setClipboard (&'
   '';
   # Where its build would have put them. Copies, since Kalibre corrects a line of ysfx.
   preConfigure = lib.concatStrings (lib.mapAttrsToList (n: s: let at = "build/_deps/${lib.toLower n}-src"; in ''

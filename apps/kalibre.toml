@@ -8,6 +8,7 @@ in_bar = true
 
 [wants]
 midi = true
+plugins = true
 microphone = "To record what you play and sing."
 network = "For Ableton Link and MIDI over the network."
 

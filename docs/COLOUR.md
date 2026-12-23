@@ -15,6 +15,7 @@ The other ten themes are turned from this one, as Good Idea's are. **Every word 
 
 - Words are 13 pt Inter; a control is 28 pt tall. Sizes go through `Look.px()`, so Text Size (100 to 200%) reaches everything.
 - A change of state fades in 0.14 s. Switch it off in Settings › Appearance.
+- The pictures in these pages are drawn from the windows, never by hand: `tools/pictures.py`.
 - Never colour alone: what's on is also said to a screen reader, a warning has a sign.
 - Buttons in Title Case, with “…” when more is asked. Everything else is a sentence. Curly quotes.
 - A message says what happened, then what to do.

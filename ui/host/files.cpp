@@ -52,7 +52,7 @@ QVariantList Files::list (const QString& folder, bool hidden)
 QVariantList Files::places() const
 {
     QVariantList out { QVariantMap { { "name", "Home" }, { "path", home() } } };
-    for (const auto* n : { "Music", "Documents", "Pictures", "Videos", "Downloads" })
+    for (const auto* n : { "Music", "Documents", "Pictures", "Videos", "Downloads", "Plug-ins" })
         if (const auto p = home() + "/" + n; isFolder (p)) out << QVariantMap { { "name", n }, { "path", p } };
     // Drives plugged in are here by themselves.
     for (const auto& d : QDir ("/run/media/" + qEnvironmentVariable ("USER")).entryInfoList (QDir::Dirs | QDir::NoDotAndDotDot))
@@ -63,6 +63,7 @@ QVariantList Files::places() const
 QVariantList Files::steps (const QString& path) const
 {
     QVariantList out;
+    if (! path.startsWith ('/')) return out;   // a kind or a search isn't anywhere: climbing from it never ends
     QString p = path;
     while (true)
     {

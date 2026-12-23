@@ -6,6 +6,7 @@
 //! menu bar. Everything that changes something is asked about, unless the
 //! person has said not to; everything is logged as the AI's; and Stop stops it.
 
+mod pointer;
 mod tools;
 
 use base64::Engine;
@@ -306,6 +307,11 @@ fn stdio() -> Result<()> {
 fn main() -> Result<()> {
     if std::env::args().nth(1).as_deref() == Some("--stdio") {
         return stdio();
+    }
+    // For tools/test-desk.py: --click X Y BUTTON
+    if let [_, "--click", x, y, button] = std::env::args().collect::<Vec<_>>().iter().map(|s| s.as_str()).collect::<Vec<_>>()[..] {
+        let at = |n: &str| n.parse().map_err(|_| kos_bus::Fault(format!("“{n}” isn’t a number.")));
+        return pointer::click(at(x)?, at(y)?, button, 1);
     }
     let hub = Hub::default();
     let m = Arc::new(Mcp::open(kos_bus::data_dir().join("ai.json"), hub.clone())?);

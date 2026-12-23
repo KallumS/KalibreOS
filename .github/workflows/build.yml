@@ -124,4 +124,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/build-')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "build-$N" out/* --title "Build $N" --notes-file docs/INSTALL.md
+        run: |
+          # Its links are the repository's: a release's page isn't there.
+          at="$GITHUB_REPOSITORY/$GITHUB_SHA/docs"
+          sed -e "s#(pictures/#(https://raw.githubusercontent.com/$at/pictures/#g" -e "s#\"pictures/#\"https://raw.githubusercontent.com/$at/pictures/#g" \
+            -e "s#(USER-GUIDE.md#(https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/USER-GUIDE.md#g" docs/INSTALL.md > notes.md
+          gh release create "build-$N" out/* --title "Build $N" --notes-file notes.md

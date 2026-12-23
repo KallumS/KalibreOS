@@ -51,5 +51,10 @@ in
   };
   virtualisation.podman.enable = true;
   virtualisation.containers.enable = true;
-  programs.nix-ld.enable = true; # a Linux program from anywhere finds what it needs
+  # A Linux program from anywhere, or a plug-in, finds what it needs.
+  programs.nix-ld.enable = true;
+  programs.nix-ld.libraries = with pkgs; [
+    alsa-lib cairo curlWithGnuTls fontconfig freetype gdk-pixbuf glib gtk3 libGL libpng libxkbcommon pango
+    libx11 libxcb libxcb-cursor libxcb-keysyms libxcb-util libxcomposite libxcursor libxext libxi libxinerama libxrandr libxrender
+  ];
 }

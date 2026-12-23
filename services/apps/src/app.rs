@@ -52,6 +52,9 @@ pub struct Wants {
     /// MIDI devices: not asked about, but only for apps that say so.
     #[serde(default)]
     pub midi: bool,
+    /// The plug-in folders, to read: not asked about either, for a DAW.
+    #[serde(default)]
+    pub plugins: bool,
     /// Folders in Home, by name: files.Music = "Your songs are kept there."
     #[serde(default)]
     pub files: BTreeMap<String, String>,

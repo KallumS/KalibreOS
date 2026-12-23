@@ -111,12 +111,15 @@ pub fn walls(app: &App, allowed: &BTreeSet<String>, files: &[PathBuf], at: &Plac
         let f = s(f);
         add(&["--bind-try", &f, &f]);
     }
-    if app.kind == Kind::Plugin {
-        // The plug-ins, to read: its own files may be anywhere among them.
+    if app.kind == Kind::Plugin || app.wants.plugins {
+        // The plug-ins, to read: one's own files may be anywhere among them.
         for p in [".vst3", ".clap", ".lv2", ".vst"] {
             let p = s(&at.home.join(p));
             add(&["--ro-bind-try", &p, &p]);
         }
+        // They're made for other Linuxes, and look for libraries by name (apps.nix has the usual ones).
+        let ours = env("LD_LIBRARY_PATH").map(|v| v + ":").unwrap_or_default();
+        add(&["--setenv", "LD_LIBRARY_PATH", &format!("{ours}/run/current-system/sw/share/nix-ld/lib")]);
     }
     if app.kind == Kind::Windows {
         // The program (or its installer) where it was put: that file alone.
@@ -217,6 +220,25 @@ mod tests {
         // What it writes in its Home stays in its own.
         inside(&at, "echo hi > $HOME/kept", &[], &[]);
         assert!(at.app_home.join("kept").exists() && !at.home.join("kept").exists());
+    }
+
+    #[test]
+    fn an_app_that_plays_plug_ins_can_read_them() {
+        let at = place("plugins");
+        // As KalibreOS makes them: a folder that's seen, and the name plug-in makers look for.
+        std::fs::create_dir_all(at.home.join("Plug-ins/VST3/Tape.vst3")).unwrap();
+        std::os::unix::fs::symlink("Plug-ins/VST3", at.home.join(".vst3")).unwrap();
+        let say = |plugins: bool, script: &str| {
+            let mut a = app(script);
+            a.wants.plugins = plugins;
+            let mut words = walls(&a, &BTreeSet::new(), &[], &at, &|k| std::env::var(k).ok());
+            words.splice(0..0, ["--ro-bind-try", "/lib", "/lib"].map(String::from));
+            String::from_utf8_lossy(&Command::new("bwrap").args(&words).output().unwrap().stdout).trim().to_string()
+        };
+        assert_eq!(say(false, "ls $HOME/.vst3 2>/dev/null"), "");
+        assert_eq!(say(true, "ls $HOME/.vst3; touch $HOME/.vst3/x 2>/dev/null || echo only to read"), "Tape.vst3\nonly to read");
+        let kalibre: App = toml::from_str(include_str!("../../../apps/kalibre.toml")).unwrap();
+        assert!(kalibre.wants.plugins);
     }
 
     #[test]

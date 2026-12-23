@@ -58,9 +58,10 @@
       devShells.${system}.default = pkgs.mkShell {
         inputsFrom = [ self.packages.${system}.ui ];
         packages = with pkgs; [
-          cargo rustc rustfmt clippy sqlite bubblewrap ffmpeg-headless imagemagick poppler-utils python3
+          cargo rustc rustfmt clippy sqlite bubblewrap ffmpeg-headless imagemagick poppler-utils (python3.withPackages (p: [ p.xlib ]))
           pipewire wireplumber dbus pulseaudio qemu zstd jq openssl
           wineWow64Packages.stable
+          labwc xwayland # for tools/test-desk.py
         ];
         # for tools/test-asio.sh
         KOS_WINEASIO = self.packages.${system}.asio;

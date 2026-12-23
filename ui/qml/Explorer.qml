@@ -66,7 +66,7 @@ Window {
     function show(path) { go("folders", Files.parent(path)); chosen = [path]; const o = {}; o[path] = true; opened = o; Qt.callLater(() => list.positionViewAtIndex(rows.findIndex(r => r.path === path), ListView.Contain)) }
     function open(row) {
         if (row.folder) return go("folders", row.path)
-        Bus.call("apps", "open_file", { path: row.path }, (r, wrong) => message.say({ said: wrong !== undefined ? "" : "Opened “" + row.name + "”.", wrong: wrong }))
+        Bus.call("apps", "open_file", { path: row.path, add: true }, (r, wrong) => message.say({ said: wrong !== undefined ? "" : "Opened “" + row.name + "”.", wrong: wrong }))
     }
     function choose(path, more) { chosen = more ? (chosen.indexOf(path) >= 0 ? chosen.filter(p => p !== path) : chosen.concat([path])) : [path] }
     function did(r) { message.say(r); chosen = []; load() }

@@ -25,9 +25,20 @@
 | `kos-index` | `services/index` | Gets to know your files, and shows them. |
 | `kos-mcp` | `services/mcp` | Lets an AI in, if you say so. |
 | `kos-system` | `services/system` | Updates, installing, networks, power. The only privileged one. |
-| `kos-ui` | `ui/` | Everything you see. Asks the services; does nothing itself. |
+| `kos-ui` | `ui/` | Everything you see. Asks the services, and tidies your files; nothing else. |
+
+They're started and walled by `system/services.nix`. What each can be asked is in [DEVELOPING.md](DEVELOPING.md#how-the-pieces-talk).
 
 Any of them can fall over and be started again without the others noticing. Any can be replaced alone: put a program of the same name in `/var/lib/kalibre/parts` and it's run instead (0009).
+
+## How an app opens
+
+1. The bar, the Explorer or an AI asks `kos-apps` to open it.
+2. `kos-apps` asks `kos-permit` about each thing it wants. What's been answered before isn't asked again.
+3. It's given walls with only what was allowed: its own folder, a window, a sound door, the files it was opened with.
+4. By kind, it's run directly, or by Wine (`kos-wine`), Chromium, Flatpak, podman (`kos-container`) or Carla (a plug-in alone).
+
+Linux programs and plug-ins made elsewhere expect libraries in places NixOS hasn't got. `system/apps.nix` lists the ones they get (nix-ld).
 
 ## How sound flows
 
@@ -46,6 +57,8 @@ An update is a new system beside the old one. It's signed (Ed25519), every part'
 ## Rules easy to break
 
 - `sandbox.rs`: never hand an app one of KalibreOS's own sockets. Opening a file in an app gives it that file, not its folder.
+- A program you double-click in the Explorer is added, then opened. An AI's `open_file` won't do that: only the Explorer sends `add`.
+- A window that doesn't say what kind it is fills the desk (`system/desk/rc.xml`). Kalibre's is one. `tools/test-desk.py` holds the rules.
 - The Wayland door apps get (`kalibre/window`) marks them as apps. The real one lets a program watch the screen and type.
 - `kos-index` reads files that could be made to attack it, so it does so inside walls with no network (`open.rs`).
 - `kos-system`'s words from outside (names, drives, addresses) are checked before they're near a command. Passwords go in by a pipe, except to `nmcli`.

@@ -62,7 +62,9 @@ in
       "d /var/cache/kalibre 0700 root root -"
     ];
     systemd.user.tmpfiles.rules = [ "d %t/kalibre 0700 - - -" "d %t/pulse 0700 - - -" ]
-      ++ map (f: "d %h/${f} 0755 - - -") [ "Music" "Documents" "Pictures" "Videos" "Downloads" ];
+      ++ map (f: "d %h/${f} 0755 - - -") [ "Music" "Documents" "Pictures" "Videos" "Downloads" "Plug-ins" "Plug-ins/VST3" "Plug-ins/CLAP" "Plug-ins/LV2" ]
+      # Where plug-ins are looked for is hidden from the Explorer: these lead there.
+      ++ map (f: "L %h/.${lib.toLower f} - - - - Plug-ins/${f}") [ "VST3" "CLAP" "LV2" ];
     systemd.user.services = {
       # The doors in sound.nix are in this folder.
       pipewire.after = [ "systemd-tmpfiles-setup.service" ];
@@ -93,7 +95,7 @@ in
         serviceConfig = { MemoryHigh = "1G"; };
       };
       kos-mcp = person "kos-mcp" "Lets an AI you choose use the computer" {
-        path = [ pkgs.grim pkgs.wlrctl pkgs.wtype pkgs.glib ];
+        path = [ pkgs.grim pkgs.wtype pkgs.glib ];
         serviceConfig = walls; # it listens on this computer alone (127.0.0.1)
       };
     };

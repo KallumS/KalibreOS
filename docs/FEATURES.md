@@ -12,6 +12,7 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 | ASIO's equal | Done | One graph for all; an interface's channels straight through. A Windows app is made to play by ASIO at every build, at the engine's own 64 samples. 64-bit apps only. |
 | Sample-accurate sound between apps | Done | Connections, remembered and made again. |
 | Universal MIDI, MIDI 2.0 | Made | In the kernel, the sequencer and PipeWire. Few apps speak it yet. |
+| Plug-ins in Kalibre | Done | One made for another Linux is found, loads and draws itself. |
 | System-wide plug-ins | Partly | VST3, LV2 and VST2 open on their own. CLAP in Kalibre only. Windows plug-ins by yabridge, set up by hand. |
 | Shared resources, devices looked after | Done | |
 | Deterministic scheduling | Made | A real-time kernel (PREEMPT_RT), and sound's interrupts and threads first (0004). |
@@ -49,16 +50,17 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 | Kinds (a drum loop, an invoice) | Done | Music and paperwork, in English. |
 | Connections (projects, people, apps, dates, what uses what) | Done | |
 | Viewing without opening | Done | Sound, film, pictures, PDF, MIDI, text, Kalibre songs. Not Word or Excel files. |
+| Opening `.zip` files | **Not** | Workshop can. |
 
 ## Apps
 
 | | | |
 |---|---|---|
 | Native, Linux (AppImage), web | Made | |
-| Windows | Tried | Wine. Many apps work; copy-protected ones often don't. |
-| Flathub | Made | |
+| Windows | Tried | Wine. Many apps work; copy-protected ones often don't. One that needs other files beside its `.exe`, with no installer, won't find them. |
+| Flathub | Made | Never tried against the real Flathub. |
 | Containers to build software in | Tried | Each sees only its own folder in Workshops. |
-| Kalibre | Made | Comes with it. |
+| Kalibre | Done | Comes with it. MIDI files are opened from inside Kalibre, not from the Explorer. |
 
 ## The desk
 
@@ -66,9 +68,10 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 |---|---|---|
 | Bar on the left, Explorer, Settings | Done | |
 | House style, HIG Foundations | Done | 11 themes, four text sizes, every word at 7:1. |
-| MCP in the bar | Done | [AGENTS.md](AGENTS.md) |
+| MCP in the bar | Done | Tools, the screen, the mouse and the keyboard. [AGENTS.md](AGENTS.md) |
 | Screen reader | Partly | Everything has a name and a role; no reader comes with it yet. |
 | More than one screen | Partly | The bar is on one. No page to arrange them. |
+| Themes | Partly | The titles on windows stay house grey in every theme. |
 | Screen brightness, volume keys | Made | |
 
 ## Yours to do

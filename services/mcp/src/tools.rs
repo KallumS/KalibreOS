@@ -45,7 +45,7 @@ pub const TOOLS: &[Tool] = &[
     Tool { name: "disconnect_sound", about: "Takes a connection out.", needs: Asking, asks: "disconnect sound", takes: &[("from", "string", "An output port.", true), ("to", "string", "An input port.", true)] },
     Tool { name: "set_buffer", about: "The buffer in samples (16 to 1024), or 0 to let KalibreOS keep it as small as it can.", needs: Asking, asks: "change the sound buffer", takes: &[("size", "integer", "16, 32, 64, 128, 256, 512, 1024, or 0.", true)] },
     Tool { name: "set_volume", about: "A device's or app's volume.", needs: Asking, asks: "change a volume", takes: &[("id", "integer", "From get_sound.", true), ("volume", "number", "0 to 1.", true)] },
-    Tool { name: "look_at_screen", about: "A picture of the whole screen.", needs: Asking, asks: "look at your screen", takes: &[] },
+    Tool { name: "look_at_screen", about: "A picture of the whole screen. A place in it is the place to click.", needs: Asking, asks: "look at your screen", takes: &[] },
     Tool { name: "click", about: "Clicks at a place on the screen, from its top left.", needs: Asking, asks: "click on your screen", takes: &[("x", "integer", "Points from the left.", true), ("y", "integer", "Points from the top.", true), ("button", "string", "left (as when left out), right or middle.", false), ("twice", "boolean", "A double-click.", false)] },
     Tool { name: "type_text", about: "Types into the window in front.", needs: Asking, asks: "type into the window in front", takes: &[("text", "string", "What to type.", true)] },
     Tool { name: "press_keys", about: "Presses a key with others held: “ctrl+s”, “Return”.", needs: Asking, asks: "press keys", takes: &[("keys", "string", "Joined with +; the last is pressed, the others held.", true)] },
@@ -197,34 +197,25 @@ pub fn use_tool(name: &str, p: &Value, home: &Path) -> Result<Gave> {
         }
         "set_volume" => call("audio", "set_volume", p.clone())?,
         "look_at_screen" => {
-            let out = std::process::Command::new("grim").args(["-t", "jpeg", "-q", "80", "-"]).output()?;
+            let out = std::process::Command::new("grim").args(["-s", "1", "-t", "jpeg", "-q", "80", "-"]).output()?;
             if !out.status.success() {
                 return Err("The screen couldn’t be seen.".into());
             }
             return Ok(Gave::Picture(out.stdout));
         }
         "click" => {
-            let at = |k: &str| p[k].as_i64().map(|v| v.clamp(0, 16384).to_string()).ok_or_else(|| Fault(format!("“{k}” is missing.")));
-            let (x, y) = (at("x")?, at("y")?);
-            let button = match p["button"].as_str().unwrap_or("left") {
-                b @ ("left" | "right" | "middle") => b,
-                _ => return Err("A button is left, right or middle.".into()),
-            };
-            // It only knows how to move from where it is: to the corner first.
-            run("wlrctl", &["pointer", "move", "-20000", "-20000"])?;
-            run("wlrctl", &["pointer", "move", &x, &y])?;
-            for _ in 0..if p["twice"] == json!(true) { 2 } else { 1 } {
-                run("wlrctl", &["pointer", "click", button])?;
-            }
+            let at = |k: &str| p[k].as_i64().map(|v| v.clamp(0, 16384)).ok_or_else(|| Fault(format!("“{k}” is missing.")));
+            crate::pointer::click(at("x")?, at("y")?, p["button"].as_str().unwrap_or("left"), if p["twice"] == json!(true) { 2 } else { 1 })?;
             json!("Clicked.")
         }
         "type_text" => {
-            run("wtype", &["--", text(p, "text")?])?;
+            // It waits first: a keyboard only just plugged in loses its first keys.
+            run("wtype", &["-s", "300", "--", text(p, "text")?])?;
             json!("Typed.")
         }
         "press_keys" => {
             let k = keys(text(p, "keys")?);
-            run("wtype", &k.iter().map(|s| s.as_str()).collect::<Vec<_>>())?;
+            run("wtype", &["-s", "300"].into_iter().chain(k.iter().map(|s| s.as_str())).collect::<Vec<_>>())?;
             json!("Pressed.")
         }
         _ => return Err(Fault(format!("There’s no tool called “{name}”."))),

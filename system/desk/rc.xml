@@ -14,9 +14,11 @@
   <placement><policy>center</policy></placement>
   <focus><followMouse>no</followMouse><raiseOnFocus>yes</raiseOnFocus></focus>
   <windowRules>
-    <!-- Windows apps come at the size they were made for: many can't be any other. -->
-    <windowRule identifier="*" type="normal">
-      <action name="If"><query identifier="*.exe"/><else><action name="Maximize"/></else></action>
+    <!-- Every window but these, as some never say what type they are (Kalibre's doesn't);
+         so a dialog that doesn't fills the desk too, and can still be closed.
+         Windows apps come at the size they were made for: many can't be any other. -->
+    <windowRule identifier="*">
+      <action name="If"><query identifier="*.exe"/><query type="dialog"/><query type="utility"/><query type="splash"/><else><action name="Maximize"/></else></action>
     </windowRule>
   </windowRules>
   <keyboard>

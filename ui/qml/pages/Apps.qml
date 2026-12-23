@@ -9,7 +9,12 @@ Page {
     property string sure: ""
     readonly property var kinds: ({ native: "Part of KalibreOS", linux: "Linux app", windows: "Windows app", web: "Web app", flatpak: "Linux app, from Flathub", container: "Development container" })
     function load() { ask("apps", "list", {}, r => apps = r); ask("apps", "plugins", {}, r => plugins = r) }
-    function add() { if (what.text) ask("apps", "add", { what: what.text.trim() }, r => { settings.say({ said: "Added “" + r.name + "”. It’s in Apps on the bar." }); what.text = "" }) }
+    property bool busy: false
+    function add() {
+        if (!what.text || busy) return
+        busy = true; settings.say({ said: "Adding “" + what.text.trim() + "”… One from Flathub can take a few minutes." })
+        Bus.call("apps", "add", { what: what.text.trim() }, (r, wrong) => { busy = false; if (wrong !== undefined) return settings.say({ wrong: wrong }); settings.say({ said: "Added “" + r.name + "”. It’s in Apps on the bar." }); what.text = "" })
+    }
     Component.onCompleted: load()
     Connections { target: Bus; function onEvent(service) { if (service === "apps") me.load() } }
 
@@ -17,9 +22,9 @@ Page {
     Row {
         spacing: Look.px(8)
         Field { id: what; width: Look.px(430); hint: "A file, a web address, or a Flathub name"; onEntered: me.add() }
-        Press { label: "Add"; enabled: what.text !== ""; onPressed: me.add() }
+        Press { label: "Add"; enabled: what.text !== "" && !me.busy; onPressed: me.add() }
     }
-    Hint { text: "An .AppImage or a program for Linux, an .exe or .msi for Windows, https://… for a web app, a name such as org.blender.Blender from Flathub, or container:debian for somewhere to build software. Dropping a file here works too. Each gets its own walls: nothing it does can reach your files until you say so." }
+    Hint { text: "An .AppImage for Linux, an .exe or .msi for Windows, https://… for a web app, a name such as org.blender.Blender from Flathub, or container:debian for somewhere to build software. Dropping a file here works too. Each gets its own walls: nothing it does can reach your files until you say so." }
     DropArea { width: parent.width; height: Look.px(1); onDropped: e => { if (e.hasUrls) { what.text = decodeURIComponent(String(e.urls[0]).replace("file://", "")); me.add() } } }
     Part { text: "Installed" }
     Rows {
@@ -36,7 +41,7 @@ Page {
         }
     }
     Part { text: "Plug-ins" }
-    Hint { text: me.plugins.length ? "Any of these opens by itself, with no DAW, each in its own process. Connect it to a keyboard or an app in Connections." : "Plug-ins put in ~/.vst3, ~/.clap or ~/.lv2 are found by Kalibre. VST3 and LV2 ones also open by themselves from here." }
+    Hint { text: me.plugins.length ? "Any of these opens by itself, with no DAW, each in its own process. Connect it to a keyboard or an app in Connections." : "Drag plug-ins into Plug-ins, in your Home: VST3, CLAP or LV2, made for Linux. Kalibre looks for them there. VST3 and LV2 ones also open by themselves from here." }
     Rows {
         Repeater {
             model: me.plugins

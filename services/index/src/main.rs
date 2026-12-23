@@ -173,7 +173,7 @@ impl Index {
                 k.ties.extend(needs.into_iter().map(|p| ("needs", p.to_string_lossy().into_owned())));
             }
             "archive" => say("Archive", String::new()),
-            "program" => say("App to Add", "Add it in Settings › Apps.".into()),
+            "program" => say("App to Add", "Open it to add it.".into()),
             "font" => say("Font", String::new()),
             _ => {}
         }

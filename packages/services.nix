@@ -18,6 +18,7 @@ rustPlatform.buildRustPackage {
   checkFlags = [
     "--skip=sandbox::tests::an_app_sees_nothing_it_wasnt_given"
     "--skip=sandbox::tests::what_was_allowed_is_there_and_no_more"
+    "--skip=sandbox::tests::an_app_that_plays_plug_ins_can_read_them"
     "--skip=tests::finds_connects_and_corrects"
   ];
   meta.license = lib.licenses.gpl3Only;

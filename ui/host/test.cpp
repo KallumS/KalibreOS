@@ -106,6 +106,17 @@ private slots:
         QCOMPARE (names, QStringList ({ "Zed", "Take 1.wav", "take 2.wav", "Take 10.wav" }));
     }
 
+    // Changing from Kinds to Folders asks for the way to “Drum Loop”, for a
+    // moment: it climbed for ever, and took all the memory there was.
+    void onlyAPathHasSteps()
+    {
+        for (const auto* p : { "Drum Loop", "Music/Takes", ".", "" }) QVERIFY (Files().steps (p).isEmpty());
+        const auto way = Files().steps (m_home.path() + "/Takes");
+        QCOMPARE (way.size(), 2);
+        QCOMPARE (way[0].toMap()["name"].toString(), "Home");
+        QCOMPARE (Files().steps ("/nix/store").size(), 3);
+    }
+
     // Someone who presses slowly still pressed it.
     void aSlowPressIsAPress()
     {
