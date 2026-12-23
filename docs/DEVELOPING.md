@@ -65,6 +65,7 @@ microphone = "To record samples."
 network = "To fetch new ones."
 midi = true                         # these two aren't asked about
 plugins = true                      # reads the Plug-ins folder
+x11 = true                          # its window is an X11 one: only if it has no Wayland
 
 [wants.files]
 Music = "Your samples are kept there."

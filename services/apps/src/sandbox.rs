@@ -70,7 +70,8 @@ pub fn walls(app: &App, allowed: &BTreeSet<String>, files: &[PathBuf], at: &Plac
         // it nobody can look at the screen or type into another app.
         add(&["--ro-bind-try", &socket("kalibre/window"), &socket("wayland-0"), "--setenv", "WAYLAND_DISPLAY", "wayland-0"]);
     }
-    if let Some(n) = at.display.strip_prefix(':').and_then(|d| d.split('.').next()) {
+    // Whoever's on X11 can watch every other window there, and its keys.
+    if let Some(n) = at.display.strip_prefix(':').and_then(|d| d.split('.').next()).filter(|_| app.on_x11()) {
         let x = format!("/tmp/.X11-unix/X{n}");
         add(&["--ro-bind-try", &x, &x, "--setenv", "DISPLAY", &at.display]);
     }
