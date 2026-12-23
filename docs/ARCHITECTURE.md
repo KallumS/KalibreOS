@@ -33,7 +33,7 @@ Any of them can fall over and be started again without the others noticing. Any 
 
 Every app, whatever it speaks, becomes a node in PipeWire's graph. Each cycle, the device's interrupt wakes the graph, every node runs once, in order, and the result goes out: apps joined to one another are in time to the sample, with nothing added.
 
-- Priorities, highest first: sound's interrupts (90), PipeWire (88), an app's own sound threads (below 80), everything else. An app's sound thread that spins for a fifth of a second is stopped.
+- Priorities, highest first: sound's interrupts (90), PipeWire (88), an app's own sound threads (below 80), everything else. An app's sound thread that never rests for half a minute is stopped; sooner could be only a song too heavy for the buffer, which grows by itself.
 - The buffer is `kos-audio`'s (`buffer.rs`): from 64 samples, doubled when blocks come late, tried smaller after ten quiet minutes.
 - Three doors: `pipewire-0` (KalibreOS's own), `kalibre/sound-record`, `kalibre/sound-play`. An app is given one of the last two, and PipeWire knows what it may do by which it came through. `system/audio/play-only.lua` holds that wall and `tools/test-sound.sh` attacks it.
 

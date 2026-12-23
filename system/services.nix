@@ -81,8 +81,10 @@ in
           LANG = config.i18n.defaultLocale;
         };
         # An app may have quick sound threads, but below the engine's; and one
-        # that spins in them for a fifth of a second is stopped.
-        serviceConfig = { LimitRTPRIO = 79; LimitRTTIME = 200000; Slice = "app.slice"; };
+        # that never rests in them for half a minute is stopped. Not sooner: a
+        # song too heavy for the computer looks the same until the buffer has
+        # grown (buffer.rs, up to 16 s), and stopping it would lose work.
+        serviceConfig = { LimitRTPRIO = 79; LimitRTTIME = 30000000; Slice = "app.slice"; };
       };
       kos-index = person "kos-index" "Gets to know your files" {
         path = [ pkgs.bubblewrap pkgs.ffmpeg-headless pkgs.imagemagick pkgs.poppler-utils pkgs.glib ];

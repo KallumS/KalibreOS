@@ -196,7 +196,12 @@ fn limits(a: &App, n: u64) -> Vec<String> {
     if !kos_bus::runtime_dir().join("systemd/private").exists() {
         return vec!["env".into()];
     }
-    let mut w: Vec<String> = ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--slice=kalibre-apps.slice"].map(String::from).into();
+    scope(a, n)
+}
+
+fn scope(a: &App, n: u64) -> Vec<String> {
+    let mut w: Vec<String> =
+        ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--expand-environment=no", "--slice=kalibre-apps.slice"].map(String::from).into();
     w.push(format!("--unit=kalibre-app-{}-{n}", a.id));
     for p in ["MemoryHigh=70%", "MemoryMax=80%", "TasksMax=4096", "OOMPolicy=kill"] {
         w.extend(["-p".into(), p.into()]);
@@ -388,6 +393,12 @@ mod tests {
         assert!(!crashed(Kind::Linux, true, Some(0)) && !crashed(Kind::Linux, false, Some(143)));
         // A container's window ends as the last thing typed in it did.
         assert!(!crashed(Kind::Container, false, Some(1)) && crashed(Kind::Container, false, Some(230)));
+    }
+
+    #[test]
+    fn a_dollar_in_a_files_name_stays() {
+        // systemd-run would fill in ${these} from the settings around it.
+        assert!(scope(&App::default(), 1).iter().any(|w| w == "--expand-environment=no"));
     }
 
     #[test]
