@@ -269,6 +269,7 @@ impl Service for System {
                 let mut a = about();
                 a["busy"] = json!(*self.busy.lock().unwrap());
                 a["portable"] = json!(!Path::new("/dev/mapper/root").exists());
+                a["undone"] = kos_bus::read_json(Path::new(UNDONE)).unwrap_or(json!(null));
                 a["chip"] = json!(Path::new("/dev/tpmrm0").exists());
                 a["kernel"] = json!(std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default().trim());
                 Ok(a)
@@ -287,10 +288,45 @@ impl Service for System {
             "bluetooth_join" => reach::bluetooth_join(text(p, "address")?, p["on"] != json!(false)),
             "zones" => reach::zones(),
             "set_zone" => reach::set_zone(text(p, "zone")?),
+            // The person has read that an update was undone.
+            "read" => std::fs::remove_file(UNDONE).or(Ok::<_, Fault>(())).map(|_| json!(true)),
             "sleep" => run("systemctl", &["suspend"]).map(|_| json!(true)),
             _ => Err(Fault(format!("The system has no “{method}”."))),
         }
     }
+}
+
+const UNDONE: &str = "/var/lib/kalibre/undone.json";
+
+/// If the newest build was given up on and this older one was started in its
+/// place: forget that build, so what's running is what's kept, and leave word
+/// for the bar to say so.
+fn undone() -> Result<()> {
+    let (newest, this) = (std::fs::canonicalize(PROFILE)?, std::fs::canonicalize("/run/booted-system")?);
+    if newest == this {
+        return Ok(());
+    }
+    let mut menu = vec![];
+    for e in std::fs::read_dir("/boot/loader/entries")?.flatten() {
+        menu.push((e.file_name().to_string_lossy().into_owned(), std::fs::read_to_string(e.path())?));
+    }
+    if !release::given_up(&menu, &newest.to_string_lossy()) {
+        return Ok(()); // chosen by hand from the menu
+    }
+    let of = |p: &Path| p.file_name().and_then(|n| n.to_str()?.strip_prefix("system-")?.strip_suffix("-link")?.parse::<u32>().ok());
+    let bad = of(&std::fs::read_link(PROFILE)?).ok_or("The builds aren’t numbered as expected.")?;
+    let good = std::fs::read_dir(Path::new(PROFILE).parent().unwrap_or(Path::new("/")))?
+        .flatten()
+        .filter(|e| std::fs::canonicalize(e.path()).is_ok_and(|t| t == this))
+        .filter_map(|e| of(&e.path()))
+        .max()
+        .ok_or("The build that’s running isn’t among those kept.")?;
+    let build = kos_bus::read_json(&newest.join("etc/kalibre/build.json")).map(|b| b["build"].clone()).unwrap_or(json!(0));
+    run("nix-env", &["--profile", PROFILE, "--switch-generation", &good.to_string()])?;
+    run("nix-env", &["--profile", PROFILE, "--delete-generations", &bad.to_string()])?;
+    std::fs::write(UNDONE, json!({"build": build}).to_string())?;
+    kos_bus::log("system.update_undone", json!({"build": build, "back_to": about()["build"]}));
+    Ok(())
 }
 
 fn main() -> Result<()> {
@@ -310,6 +346,9 @@ fn main() -> Result<()> {
             println!("Build {} is good: {} parts, all as signed.", r.build, r.parts.len() + 1);
             return Ok(());
         }
+    }
+    if let Err(e) = undone() {
+        eprintln!("kos-system: couldn’t tell whether an update was undone: {e}");
     }
     let hub = Hub::default();
     kos_bus::serve("system", Arc::new(System { busy: Mutex::default(), hub: hub.clone() }), hub, true)

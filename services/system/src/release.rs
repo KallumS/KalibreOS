@@ -73,6 +73,15 @@ pub fn fingerprint(file: &Path) -> Result<String> {
     Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
+/// Has the start-up menu given up on this system? Its file's name counts the
+/// tries: “+2-1” is two left after one, “+0-3” is none left.
+pub fn given_up(entries: &[(String, String)], system: &str) -> bool {
+    entries.iter().any(|(name, words)| {
+        let left = name.trim_end_matches(".conf").rsplit_once('+').map(|(_, n)| n.split('-').next().unwrap_or(""));
+        left == Some("0") && words.split_whitespace().any(|w| w.strip_prefix("init=").and_then(|w| w.strip_suffix("/init")) == Some(system))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -101,5 +110,14 @@ mod tests {
             let bad = make(system, part);
             assert!(prove(&bad, &sign(&maker, &bad), &key, 1).is_err(), "{system} {part}");
         }
+    }
+
+    #[test]
+    fn a_build_is_given_up_on_after_its_last_try() {
+        let entry = |name: &str, system: &str| (name.to_string(), format!("title NixOS\noptions init=/nix/store/{system}/init quiet\n"));
+        let menu = [entry("nixos-aa.conf", "good"), entry("nixos-bb+0-3.conf", "bad"), entry("nixos-cc+2-1.conf", "trying")];
+        assert!(given_up(&menu, "/nix/store/bad"));
+        assert!(!given_up(&menu, "/nix/store/good"));
+        assert!(!given_up(&menu, "/nix/store/trying"));
     }
 }

@@ -18,12 +18,18 @@ use std::time::Duration;
 const LONGEST: u64 = 16 * 1024 * 1024;
 
 /// What went wrong, in words someone can act on.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct Fault(pub String);
 
 pub type Result<T> = std::result::Result<T, Fault>;
 
 impl std::fmt::Display for Fault {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+// The same words when a program ends with one.
+impl std::fmt::Debug for Fault {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         f.write_str(&self.0)
     }

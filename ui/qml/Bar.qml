@@ -41,7 +41,10 @@ Window {
         if (service === "mcp") Bus.call("mcp", "state", {}, r => { if (r) ai = r })
         if (service === "apps") Bus.call("apps", "list", {}, r => { if (r) apps = r })
         if (service === "permit") Bus.call("permit", "pending", {}, r => { if (r) questions = r })
-        if (service === "system") Bus.call("system", "about", {}, r => { if (r) about = r })
+        if (service === "system") Bus.call("system", "about", {}, r => {
+            if (r) about = r
+            if (r && r.undone) message.say({ said: (r.undone.build ? "Build " + r.undone.build : "The update") + " didn’t start properly, so KalibreOS went back to the one before. Your files weren’t touched.", about: "undone" })
+        })
     }
 
     Component.onCompleted: {
@@ -203,7 +206,7 @@ Window {
         Rectangle {
             anchors.fill: parent
             radius: Look.px(10); color: Look.raised; border.color: Look.rule; clip: true
-            Message { id: message; width: parent.width; color: "transparent" }
+            Message { id: message; width: parent.width; color: "transparent"; onDismissed: about => { if (about === "undone") Bus.call("system", "read", {}, () => {}) } }
         }
     }
     // In a picture (kos-ui render), the desk is one window: the same parts, laid where they go.
