@@ -41,13 +41,15 @@ in
     description = "Knows where Flathub's apps are";
     wantedBy = [ "kalibre-desk.target" ];
     path = [ pkgs.flatpak ];
-    serviceConfig.Type = "oneshot";
-    script = "flatpak remote-add --user --if-not-exists flathub ${pkgs.writeText "flathub.flatpakrepo" ''
-      [Flatpak Repo]
-      Title=Flathub
-      Url=https://dl.flathub.org/repo/
-      Homepage=https://flathub.org/
-    ''} || true";
+    serviceConfig = { Type = "oneshot"; RuntimeDirectory = "kos-flathub"; };
+    # Its key proves each app came from Flathub. Given again at every start: the
+    # first builds had none, and Flathub's next one (this ends in June 2027)
+    # comes with an update.
+    script = ''
+      flatpak remote-add --user --if-not-exists flathub ${./apps/flathub.flatpakrepo} || true
+      sed -n 's/^GPGKey=//p' ${./apps/flathub.flatpakrepo} | base64 -d > "$RUNTIME_DIRECTORY/key"
+      flatpak remote-modify --user --gpg-verify --gpg-import="$RUNTIME_DIRECTORY/key" flathub
+    '';
   };
   virtualisation.podman.enable = true;
   virtualisation.containers.enable = true;

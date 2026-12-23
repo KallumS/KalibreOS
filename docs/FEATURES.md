@@ -58,7 +58,7 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 |---|---|---|
 | Native, Linux (AppImage), web | Made | |
 | Windows | Tried | Wine. Many apps work; copy-protected ones often don't. One that needs other files beside its `.exe`, with no installer, won't find them. |
-| Flathub | Made | Never tried against the real Flathub. |
+| Flathub | Done | Each app is proved to be Flathub's before it's let in. |
 | Containers to build software in | Tried | Each sees only its own folder in Workshops. |
 | Kalibre | Done | Comes with it. MIDI files are opened from inside Kalibre, not from the Explorer. |
 

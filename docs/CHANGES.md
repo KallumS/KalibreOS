@@ -2,7 +2,7 @@
 
 Newest first. KalibreOS is numbered by build.
 
-## Build 28
+## Build 29
 
 **Mended**
 
@@ -12,6 +12,7 @@ Newest first. KalibreOS is numbered by build.
 - Kalibre and other apps didn't fill the desk.
 - Double-clicking a Windows or Linux program did nothing. Now it's added, and opens.
 - Flathub apps couldn't be added by name, or removed.
+- **Flathub apps would have come in unproved.** Each is checked against Flathub's key now, on sticks that ran an earlier build too.
 - An AI's clicks mostly missed Kalibre and Windows programs, and its first keys could be lost.
 - An AI run in Workshop couldn't reach KalibreOS.
 

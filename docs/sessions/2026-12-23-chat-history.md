@@ -4,7 +4,7 @@ From the first request to the user guide. The day's log, much shorter, is in [20
 
 What you and Claude said is here in full. Each thing Claude did is one line, without its result; commands and pictures looked at are only counted. Email addresses, keys and the machinery's own notes are left out. Times are UTC.
 
-3 messages from you, 298 from Claude, 855 things done.
+4 messages from you, 307 from Claude, 879 things done.
 
 ## You (2026-12-23 01:13)
 
@@ -1939,4 +1939,68 @@ My slip: a stray line of mine sat waiting for input, so the tests never began. R
 
 All good. Saving the conversation, scanning it once more, and pushing:
 
+- 2 commands run
+- *mcp__claude-code-remote__get_environment*: 
+- *mcp__claude-code-remote__update_environment*: Default
+
+## Claude (2026-12-23 10:52)
+
+You allowed it, thank you. Fetching Flathub's key and checking it's the one I expect:
+
 - 1 command run
+
+## You (2026-12-23 10:52, while Claude was working)
+
+Backup the chat to the repo, update all docs and create a user guide and documentation with screenshots
+
+- 3 commands run
+
+## Claude (2026-12-23 10:53)
+
+Proved now, both for a fresh stick and one from build 27. Offline first start, and the real thing through KalibreOS's own “Add an App”:
+
+- 3 commands run
+
+## Claude (2026-12-23 10:55)
+
+The app came, about 2 GB with what it shares, in under 25 seconds; only my own asking tool gave up at 20. Does the desk's window give up too? And does the app open?
+
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-23 10:56)
+
+It asks first, as it should. Answering:
+
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-23 10:57)
+
+I left the button's name out, so it started a second AI service instead of clicking; my typing, not the program. Again:
+
+- *TaskStop*: b4xw8erwy
+- 2 commands run, 2 pictures looked at
+
+## Claude (2026-12-23 10:57)
+
+A real Flathub app: fetched, proved, asked four questions, refused the network and working. (The leftover question is from my own second request.) Taking it out again, then the pages:
+
+- 1 command run
+
+## Claude (2026-12-23 10:58)
+
+Checks failed on GitHub's machine, though they passed here. Reading why:
+
+- 1 command run
+
+## Claude (2026-12-23 10:58)
+
+Everything held but one: the desk check started before `kos-mcp` had been built there (here an older copy was lying ready). It must wait its turn:
+
+- 1 command run
+
+## Claude (2026-12-23 10:59)
+
+All good, started without a ready-made copy this time. Pushing:
+
+- 1 command run
+- *Bash*: Wait for GitHub's build 29

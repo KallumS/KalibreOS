@@ -103,6 +103,10 @@ Each also sends events (`changed`, `asking`, `progress` and others) to whoever i
 
 Put a program with the service's name in `/var/lib/kalibre/parts`, as the administrator, and it runs instead from that service's next start. Take it away and the original is back ([0009](decisions/0009-replaceable-parts.md)).
 
+## Flathub's key
+
+`system/apps/flathub.flatpakrepo` is Flathub's own file, key and all. That key ends in June 2027: before then, fetch the file again from `https://dl.flathub.org/repo/flathub.flatpakrepo` and check the fingerprint with someone other than the file.
+
 ## Builds and releases
 
 Every push that touches more than words is checked by GitHub, made into an image, started in a virtual computer, and kept for 14 days under **Actions › Build › the run › Artifacts**, as `KalibreOS-NUMBER`.

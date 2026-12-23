@@ -138,7 +138,7 @@ Type what you'd say: “drum loop 96”, “invoice June”.
 | A **Windows** program | Its `.exe` or `.msi` |
 | A **Linux** program | Its `.AppImage` |
 | A **web** page, as an app | Its address, from `https://` |
-| One from **Flathub**, the big library of Linux apps | Its whole name, such as `org.audacityteam.Audacity`. Each app's page on flathub.org has it, at the end of the address. It can take a few minutes. |
+| One from **Flathub**, the big library of Linux apps | Its whole name, such as `org.audacityteam.Audacity`. Each app's page on flathub.org has it, at the end of the address. The first can take a few minutes: it brings up to 2 GB that later ones share. |
 | **Somewhere to build software** | `container:debian`, or `container:fedora` and so on. It sees only its own folder, in Workshops. |
 
 **Remove…** takes one out. What it kept goes to the Bin.
