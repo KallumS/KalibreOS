@@ -7,7 +7,7 @@ One record per choice: what was asked, what was chosen, what it costs. A choice 
 | [0001](0001-kalibres-values.md) | Kalibre's values are KalibreOS's |
 | [0002](0002-linux-not-a-microkernel.md) | Linux underneath, the microkernel's idea on top |
 | [0003](0003-nixos.md) | Built on NixOS |
-| [0004](0004-the-kernel.md) | The kernel: fully preemptible, not yet PREEMPT_RT |
+| [0004](0004-the-kernel.md) | The kernel: real-time (PREEMPT_RT) |
 | [0005](0005-pipewire-is-the-engine.md) | PipeWire is the sound engine, and the buffer looks after itself |
 | [0006](0006-one-image.md) | One image, for a stick and a drive |
 | [0007](0007-walls-round-every-app.md) | Walls round every app |

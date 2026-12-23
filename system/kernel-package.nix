@@ -3,16 +3,19 @@
 # Fully preemptible, a 1000 Hz clock, and MIDI 2.0 all the way to the
 # sequencer, which the stock kernel leaves out. It runs on every machine.
 #
-# `realtime = true` makes it PREEMPT_RT, where even the kernel's own locks
-# give way to sound. Linux 6.18 switches Intel graphics (i915) off when it is,
-# so it isn't the default: nothing lost, nothing worse (decision 0004).
-{ linux_6_18, linuxPackagesFor, lib, realtime ? false }:
+# PREEMPT_RT: even the kernel's own locks give way to sound. Linux 6.18 would
+# switch Intel graphics (i915) off for that; the real-time project's changes to
+# that driver bring them back (decision 0004). The patch is CachyOS's
+# gathering of them: github.com/CachyOS/kernel-patches, 6.18/misc, at
+# 54512f714f1a14813933fa7d3974fa47d09783ca. A new kernel needs its own.
+{ linux_6_18, linuxPackagesFor, lib, realtime ? true }:
 let
   inherit (lib.kernel) yes no freeform;
   inherit (lib) mkForce;
 in
 linuxPackagesFor (linux_6_18.override {
   ignoreConfigErrors = true;
+  kernelPatches = linux_6_18.kernelPatches ++ lib.optional realtime { name = "intel-graphics-realtime"; patch = ./intel-graphics-realtime.patch; };
   structuredExtraConfig = {
     # Deterministic scheduling
     EXPERT = yes;

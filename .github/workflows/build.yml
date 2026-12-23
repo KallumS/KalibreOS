@@ -34,7 +34,7 @@ jobs:
         id: slow
         with:
           path: ~/slow
-          key: slow-${{ hashFiles('system/kernel-package.nix', 'packages/kalibre.nix', 'flake.lock') }}
+          key: slow-${{ hashFiles('system/kernel-package.nix', 'system/*.patch', 'packages/kalibre.nix', 'flake.lock') }}
           restore-keys: slow-   # the last ones: what hasn't changed isn't made again
       - uses: cachix/install-nix-action@v31
         if: steps.slow.outputs.cache-hit != 'true'
@@ -70,7 +70,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: ~/slow
-          key: slow-${{ hashFiles('system/kernel-package.nix', 'packages/kalibre.nix', 'flake.lock') }}
+          key: slow-${{ hashFiles('system/kernel-package.nix', 'system/*.patch', 'packages/kalibre.nix', 'flake.lock') }}
           fail-on-cache-miss: true
       - run: nix copy --all --no-check-sigs --from "file://$HOME/slow"
       - name: The image

@@ -10,7 +10,7 @@
   Sound           PipeWire and WirePlumber: one graph, one clock
   ───────────────────────────────────────────────────────────────────────────────────────────────
   Underneath      NixOS: the whole system from one description
-                  Linux 6.18, fully preemptible, 1000 Hz, MIDI 2.0
+                  Linux 6.18, real-time (PREEMPT_RT), 1000 Hz, MIDI 2.0
 ```
 
 ## The pieces

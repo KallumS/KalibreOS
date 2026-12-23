@@ -14,7 +14,7 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 | Universal MIDI, MIDI 2.0 | Made | In the kernel, the sequencer and PipeWire. Few apps speak it yet. |
 | System-wide plug-ins | Partly | VST3, LV2 and VST2 open on their own. CLAP in Kalibre only. Windows plug-ins by yabridge, set up by hand. |
 | Shared resources, devices looked after | Done | |
-| Deterministic scheduling | Partly | Fully preemptible kernel, sound's interrupts and threads first. Not PREEMPT_RT yet (0004). |
+| Deterministic scheduling | Made | A real-time kernel (PREEMPT_RT), and sound's interrupts and threads first (0004). |
 
 ## Safety
 
