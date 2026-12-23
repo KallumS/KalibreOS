@@ -2,6 +2,10 @@
 
 Newest first. KalibreOS is numbered by build.
 
+## Build 30
+
+- Kalibre is the one from its working branch, `claude/uat-gpl-v3` (264c224), 45 changes newer than its `main`. It has its own look back without help.
+
 ## Build 29
 
 **Mended**

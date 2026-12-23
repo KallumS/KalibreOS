@@ -4,7 +4,7 @@ From the first request to the user guide. The day's log, much shorter, is in [20
 
 What you and Claude said is here in full. Each thing Claude did is one line, without its result; commands and pictures looked at are only counted. Email addresses, keys and the machinery's own notes are left out. Times are UTC.
 
-4 messages from you, 307 from Claude, 879 things done.
+6 messages from you, 325 from Claude, 918 things done.
 
 ## You (2026-12-23 01:13)
 
@@ -2004,3 +2004,218 @@ All good, started without a ready-made copy this time. Pushing:
 
 - 1 command run
 - *Bash*: Wait for GitHub's build 29
+
+## Claude (2026-12-23 10:59)
+
+The user guide, the documentation and a copy of our chat are all in the repo, with 36 pictures. A new build, 29, is waiting to run on GitHub, and I'll tell you how it ends. **Don't use build 27:** it has the faults listed below.
+
+#### Where to read
+- **[User guide](https://github.com/KallumS/KalibreOS/blob/claude/amazing-tesla-46l4le/docs/USER-GUIDE.md):** 15 illustrated parts, every key, and what to do when something goes wrong.
+- **[Documentation](https://github.com/KallumS/KalibreOS/blob/claude/amazing-tesla-46l4le/docs/README.md):** installing, how KalibreOS is made, how to change it, and what's done or not.
+- **[Our chat](https://github.com/KallumS/KalibreOS/blob/claude/amazing-tesla-46l4le/docs/sessions/2026-12-23-chat-history.md):** what we both said, up to the last push. The repo is public, so I checked it for private details.
+
+#### Fixed along the way
+I tried most of what the guide says on a simulated desktop, which showed these faults in build 27:
+- The Explorer froze when you went back to Folders.
+- Kalibre couldn't see any plug-ins, its menus didn't open until you right-clicked, and it didn't fill the screen. A real reverb plug-in now loads.
+- Flathub apps couldn't be added, and wouldn't have been checked as genuine. A real one now installs and opens.
+- Double-clicking a Windows program did nothing.
+- An AI's clicks mostly missed Kalibre and Windows programs.
+
+All the checks pass here. Build 28 failed one on GitHub because of a mistake in my test script, now fixed.
+
+#### Still to know
+- Nothing has been tried on a real computer or sound card yet.
+- The Explorer can't open `.zip` files. The guide gives a way round.
+- Double-clicking a MIDI file opens Kalibre without the file.
+- Updates still need the key only you can make, with `tools/new-signing-key.sh`.
+
+#### Questions for you
+1. Shall I put all this on the repo's main page? `main` holds only the licence, so visitors see nothing else yet.
+2. Shall I fix Kalibre itself? Its missing look and its stuck menus are fixed only in the copy inside KalibreOS.
+
+## You (2026-12-23 11:25)
+
+Open a pull request then let me know how to fix Kalibre as I'm working on it in a different session
+
+- 2 commands run
+
+## Claude (2026-12-23 11:25)
+
+Kalibre's `main` is still the version I tested against, so I can give exact places. Reading them, and opening the pull request:
+
+- 3 commands run
+- *mcp__claude-code-remote__subscribe_pr_activity*: KallumS
+
+## Claude (2026-12-23 11:26)
+
+The pull request is open: **[KalibreOS #1](https://github.com/KallumS/KalibreOS/pull/1)**. It brings everything into `main`. I'm watching it for comments and check results; tell me if you'd rather I didn't. Build 29 is still running, so wait for it to go green before you merge.
+
+#### Fixing Kalibre
+There are two faults and one gap, all small. Paste this into your other session:
+
+```
+Three things to fix in Kalibre, found while running it in KalibreOS (Linux).
+Line numbers are for main at 3d4de4f. For each, write a test that fails first.
+
+1. Kalibre opens without its own look: plain blue buttons, words cut short.
+   Cause: nothing in the app creates theme::LookAndFeel since JUCE was
+   removed. Its constructor is what calls kf::ui::setLook and
+   kf::draw::setMeasurer. The tests miss it because they each make their own.
+   Fix, in Source/App/Main.cpp:
+   - #include "Theme.h"
+   - Before `std::unique_ptr<PluginManager> plugins;` (line 124), so that it
+     is destroyed last, add:
+       std::unique_ptr<theme::LookAndFeel> look;
+   - In initialise(), after uikf::setUpSystem() (line 46) and before plugins
+     is made, add:
+       look = std::make_unique<theme::LookAndFeel>();
+   Test the app's real start-up, without the test making a look itself.
+
+2. No menu in the menu bar opens until a right-click menu has been shown.
+   Cause: readyDrawnMenus() (Source/App/Uikf.cpp:207), which gives drawn
+   menus their windows, is only called from shownDrawn(). The menu bar calls
+   DrawnMenu::show directly (Source/Framework/MenuBar.cpp:187), so skips it.
+   Fix: call readyDrawnMenus() at the start of the set-up in
+   uikf::setUpSystem() (Uikf.cpp:717, just before setClipboard).
+   Seen on Linux. From the code, Windows has it too; the Mac uses its own
+   menus, so shouldn't. Check Windows.
+   Test: after setUpSystem() alone, a menu bar menu opens at the first press.
+
+3. Opening a .mid, .midi or .dawproject with Kalibre starts it without the
+   file. initialise() (Main.cpp:91-92) and anotherInstanceStarted()
+   (Main.cpp:118-119) accept only .kalibre.
+   Fix: in both, send MIDI to Controller::importFile and .dawproject to
+   Controller::importDawProject, keeping the checkSaved question when
+   Kalibre is already open.
+```
+
+I've run fixes 1 and 2 in KalibreOS's copy on Linux, and both work. I haven't written or tried 3, or written any of these tests.
+
+**When it's merged into Kalibre's `main`, tell me.** I'll move KalibreOS to that version and remove my two temporary patches.
+
+- *ReadNotifications*: 
+- 1 command run
+- *mcp__claude-code-remote__send_later*: 50
+
+## Claude (2026-12-23 11:26)
+
+The pull request has no conflicts or comments. Every test has passed on GitHub, including the one that failed in build 28. GitHub is still making and starting the image, and I'll tell you when that ends.
+
+## You (2026-12-23 11:26)
+
+Kalibre main isn't the latest - the branch is where the updates are
+
+## Claude (2026-12-23 11:26)
+
+Then my line numbers may be out, and KalibreOS is building an older Kalibre. Finding the branch:
+
+- 1 command run
+
+## Claude (2026-12-23 11:26)
+
+One branch: `claude/uat-gpl-v3`. Reading it in its own copy, to see whether the three faults are still there:
+
+- 1 command run
+
+## Claude (2026-12-23 11:26)
+
+The branch already has the look fixed. The menu fault looks unchanged in its code, but I'll prove it by building the branch as it stands and pressing File. Then KalibreOS moves to that version:
+
+- 1 command run
+- *Bash*: Build Kalibre's branch as it stands
+- 1 command run
+
+## Claude (2026-12-23 11:27)
+
+You're right, and that changes the advice: the branch (`claude/uat-gpl-v3`) **already has its look fixed**, so please throw away what I gave you. Two things are still there in its code. Paste this instead:
+
+```
+Two things to fix in Kalibre on claude/uat-gpl-v3 (line numbers at 264c2241),
+found while running it in KalibreOS (Linux). Write a failing test first for each.
+
+1. No menu in the menu bar opens until a right-click menu has been shown.
+   Cause: readyDrawnMenus() (Source/App/Uikf.cpp:207), which gives drawn
+   menus their windows, is only called from shownDrawn() (line 252). The menu
+   bar calls DrawnMenu::show directly (Source/Framework/MenuBar.cpp:187).
+   Fix: call readyDrawnMenus() in uikf::setUpSystem(), just before
+   setClipboard (Uikf.cpp:715).
+   The tests in TestDrawnMenus.cpp miss it because they call
+   DrawnMenu::setSystem themselves. Test that after setUpSystem() alone, a
+   menu bar menu opens at the first press.
+   Seen on Linux. From the code, Windows has it too; the Mac uses its own
+   menus, so shouldn't.
+
+2. Opening a .mid, .midi or .dawproject with Kalibre starts it without the
+   file. initialise() (Source/App/Main.cpp:95-96) and
+   anotherInstanceStarted() (Main.cpp:123-125) accept only .kalibre.
+   Fix: in both, send MIDI to Controller::importFile and .dawproject to
+   Controller::importDawProject, keeping the checkSaved question when
+   Kalibre is already open.
+```
+
+I saw the menu fault running on `main`, and the code is the same on the branch. I'm building the branch now to see it there too.
+
+**KalibreOS was also using the older Kalibre**, 45 changes behind. I'm moving it to the branch, with the menu fix added until yours is in. That will be build 30, so **wait for it before merging the pull request**. I'll tell you when it's ready, or if the menu turns out to be fine on the branch.
+
+## Claude (2026-12-23 11:27)
+
+The uncommitted change is KalibreOS's move to the newer Kalibre, which I haven't proved yet. Seeing how its build is going, so I can push it tested:
+
+- 1 command run
+
+## Claude (2026-12-23 11:31)
+
+The branch builds. Starting the patched build, and trying the unpatched one on the desk meanwhile:
+
+- *Bash*: Build Kalibre's branch with the menu mended
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-23 11:33)
+
+Build 29 is green in full. The desk was just slow to come up beside the compiling; again:
+
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-23 11:33)
+
+The newer Kalibre opens here with its own look, no help needed. Now File, before any right-click; then after one:
+
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-23 11:34)
+
+Confirmed on the branch: File lights but opens nothing. (In the third I pressed twice, which may have opened and shut it.) Once now, after the right-click:
+
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-23 11:34)
+
+Still shut, perhaps because that first dead press left the bar believing File was already open. The patched build settles it; it's nearly done:
+
+- 2 commands run, 1 picture looked at
+
+## Claude (2026-12-23 11:36)
+
+Proven both ways: one press opens File, and Edit after it. While it's up, checking plug-ins still work in the newer Kalibre, and retaking the guide's two pictures of it:
+
+- 4 commands run, 3 pictures looked at
+
+## Claude (2026-12-23 11:37)
+
+It closed when the plug-in opened. Is that this machine again (no graphics driver), or the newer Kalibre?
+
+- 1 command run
+
+## Claude (2026-12-23 11:37)
+
+The very same message as the first time: this desk's screen program started before I'd given the machine its driver. Restarting the desk with it in place:
+
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-23 11:38)
+
+The newer Kalibre does all of it. Pictures, notes, tidy, and push:
+
+- 1 command run
+- *Bash*: Wait for GitHub's build 30

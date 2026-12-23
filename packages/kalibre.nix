@@ -18,21 +18,12 @@ in
 stdenv.mkDerivation {
   pname = "kalibre";
   version = "build";
-  src = from "KallumS" "Kalibre" "3d4de4f0189ffbfe5cae5c1fc956ced4b6d66214" "sha256-5MofvYlb/IasmofR2HV2csEJC1yiWc1JiiyYIM/Gr5I=" { };
+  src = from "KallumS" "Kalibre" "264c22418a3ee0e11f1ea64dc89efde85cbf3818" "sha256-sJtEWI+vSENAujbnfbfrM3and+6K+cFPwSDXc9JySxY=" { };
   nativeBuildInputs = [ cmake ninja pkg-config makeWrapper python3 ];
   buildInputs = [ alsa-lib jack2 freetype fontconfig libx11 libxrandr libxinerama libxcursor libxext libxcomposite libxi cairo pango harfbuzz libGL ladspa-header ];
-  # Kalibre at this commit opens without its own look (nothing makes one since
-  # JUCE went): plain blue buttons, their words cut short. To go when it's
-  # mended there.
+  # At this commit no menu in Kalibre's menu bar opens until a right-click menu
+  # has: only that one gives menus their windows. To go when it's mended there.
   postPatch = ''
-    substituteInPlace Source/App/Main.cpp \
-      --replace-fail '        plugins = std::make_unique<PluginManager>();' '        look = std::make_unique<theme::LookAndFeel>();
-        plugins = std::make_unique<PluginManager>();' \
-      --replace-fail '    std::unique_ptr<PluginManager> plugins;' '    std::unique_ptr<theme::LookAndFeel> look;   // made first, gone last
-    std::unique_ptr<PluginManager> plugins;'
-    sed -i '0,/#include/s//#include "Theme.h"\n#include/' Source/App/Main.cpp
-    # And no menu in its menu bar opens until a right-click menu has: only that
-    # one gave menus their windows.
     substituteInPlace Source/App/Uikf.cpp \
       --replace-fail 'kf::ui::setClipboard (&' 'readyDrawnMenus(); kf::ui::setClipboard (&'
   '';
