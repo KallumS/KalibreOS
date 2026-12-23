@@ -42,7 +42,10 @@ jobs:
         if: steps.slow.outputs.cache-hit != 'true'
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
-          if [ -d ~/slow ]; then nix copy --all --no-check-sigs --from "file://$HOME/slow"; rm -rf ~/slow; fi
+          for p in kernel kernel.modules kernel.dev kalibre; do
+            [ ! -d ~/slow ] || nix copy --no-check-sigs --from "file://$HOME/slow" "$(nix eval --raw "path:.#$p.outPath")" || echo "$p has changed."
+          done
+          rm -rf ~/slow
           nix build path:.#kernel path:.#kernel.modules path:.#kernel.dev path:.#kalibre --no-link --print-out-paths > /tmp/paths
           nix copy --to "file://$HOME/slow?compression=zstd" $(cat /tmp/paths)
           du -sh ~/slow
@@ -72,7 +75,11 @@ jobs:
           path: ~/slow
           key: slow-${{ hashFiles('system/kernel-package.nix', 'system/*.patch', 'packages/kalibre.nix', 'flake.lock') }}
           fail-on-cache-miss: true
-      - run: nix copy --all --no-check-sigs --from "file://$HOME/slow"
+      - name: The kernel, and Kalibre
+        run: | # by name: with --all, Nix doesn't know what they're called, or what order they go in
+          for p in kernel kernel.modules kernel.dev kalibre; do
+            nix copy --no-check-sigs --from "file://$HOME/slow" "$(nix eval --raw "path:.#$p.outPath")"
+          done
       - name: The image
         run: |
           nix build path:.#system -o system-made
