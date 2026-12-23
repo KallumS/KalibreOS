@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Plays through ASIO from a Windows app, set up as KalibreOS sets one up
 # (kos-wine) and let in by the door apps get. Needs what test-sound.sh does,
-# and wine, KOS_WINEASIO, KOS_JACK and KOS_ASIO_TEST, which `nix develop` brings.
+# and wine, KOS_WINEASIO, KOS_JACK and KOS_ASIO_TEST, which `nix develop` brings;
+# and to be let lock memory, as system/sound.nix lets the person's programs.
 set -u
+[ "$(id -u)" = 0 ] || [ "$(ulimit -l)" = unlimited ] || echo "note: locked memory is limited here (ulimit -l), so WineASIO will likely fail"
 . "$(dirname "$0")/own-sound.sh"
 export HOME=$T/home WINEDEBUG=-all; mkdir -p "$HOME"; unset DISPLAY WAYLAND_DISPLAY
 pw-metadata -n settings 0 clock.force-quantum 64 > /dev/null

@@ -73,6 +73,7 @@ in
   powerManagement.cpuFreqGovernor = "performance";
   systemd.services."user@" = {
     overrideStrategy = "asDropin";
+    # Locked memory: a sound app's is never swapped out, and WineASIO needs it to start.
     serviceConfig = { LimitRTPRIO = 95; LimitNICE = -19; LimitMEMLOCK = "infinity"; Delegate = "cpu cpuset io memory pids"; };
   };
   security.pam.loginLimits = [

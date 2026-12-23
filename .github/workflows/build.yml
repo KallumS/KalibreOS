@@ -19,7 +19,11 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - name: Let walls be built inside walls
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - run: nix develop -c tools/test.sh
+      # What system/sound.nix lets the person's programs do. Without the locked
+      # memory, WineASIO can't start its sound thread, and falls over.
+      - run: |
+          sudo prlimit --pid $$ --memlock=unlimited:unlimited --rtprio=95:95
+          nix develop -c tools/test.sh
       - name: The whole system can be made
         run: nix eval --raw .#nixosConfigurations.kalibreos.config.system.build.toplevel.drvPath
 
