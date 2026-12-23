@@ -137,8 +137,20 @@ impl Apps {
         let pid = start.recv().map_err(|_| Fault(format!("{} couldn’t be started.", a.name)))?.map_err(|e| Fault(format!("{} couldn’t be started: {e}.", a.name)))?;
         self.running.lock().unwrap().insert(n, Running { app: a.id.clone(), name: a.name.clone(), kind: a.kind, pid });
         kos_bus::log("app.opened", json!({"app": a.id, "name": a.name, "allowed": allowed, "files": files}));
-        self.hub.tell("opened", json!({"app": a.id, "name": a.name, "run": n}));
+        let ready = place.app_home.join(".wine/kalibre-ready");
+        let first = a.kind == Kind::Windows && !ready.exists();
+        self.hub.tell("opened", json!({"app": a.id, "name": a.name, "run": n, "first": first}));
         drop(go);
+        if first {
+            // kos-wine sets Windows up out of sight; what it's waiting for is said.
+            let (me, id) = (self.clone(), a.id.clone());
+            std::thread::spawn(move || {
+                while !ready.exists() && me.running.lock().unwrap().contains_key(&n) {
+                    std::thread::sleep(std::time::Duration::from_millis(500));
+                }
+                me.hub.tell("ready", json!({"app": id, "run": n}));
+            });
+        }
         Ok(json!({"run": n}))
     }
 

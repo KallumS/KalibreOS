@@ -4,17 +4,15 @@
 set -u
 program=$1; shift
 export WINEPREFIX=${WINEPREFIX:-$HOME/.wine} WINEDLLOVERRIDES="mscoree,mshtml=;winemenubuilder.exe=d"
-if [ ! -e "$WINEPREFIX/kalibre-ready" ]; then
+if [ ! -e "$WINEPREFIX/kalibre-ready" ]; then (
+  unset DISPLAY WAYLAND_DISPLAY # the bar says what's happening (kos-apps tells it)
   wineboot --init
-  for d in system32:x86_64 syswow64:i386; do
-    f=$(find "$KOS_WINEASIO/lib/wine/${d#*:}-windows" -name 'wineasio*.dll' 2>/dev/null | head -1)
-    [ -n "$f" ] && cp "$f" "$WINEPREFIX/drive_c/windows/${d%:*}/"
-  done
-  export WINEDLLPATH="$KOS_WINEASIO/lib/wine"
-  wine regsvr32 wineasio64.dll; wine 'C:\windows\syswow64\regsvr32.exe' wineasio32.dll
+  # Twice: Wine finds it as wineasio, and it registers itself as wineasio64.
+  for f in wineasio wineasio64; do install -m644 "$KOS_WINEASIO/lib/wine/x86_64-windows/wineasio.dll" "$WINEPREFIX/drive_c/windows/system32/$f.dll"; done
+  WINEDLLPATH="$KOS_WINEASIO/lib/wine" wine regsvr32 /s wineasio.dll || echo "kos-wine: ASIO wasn’t registered" >&2
   wineserver --wait # a program started while Windows shuts down has no desktop to open on
   touch "$WINEPREFIX/kalibre-ready"
-fi
+) fi
 export WINEDLLPATH="$KOS_WINEASIO/lib/wine"
 menu() { find "$WINEPREFIX/drive_c" -path '*Start Menu*' -name '*.lnk' ! -iname '*uninst*' -newer "$WINEPREFIX/kalibre-ready" -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -1 | cut -d' ' -f2-; }
 

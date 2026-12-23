@@ -9,7 +9,7 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 | Asked for | | |
 |---|---|---|
 | System-wide low-latency engine | Made | PipeWire from 64 samples (1.3 ms at 48 kHz), automatic. What your interface manages has to be tried. |
-| ASIO's equal | Made | One graph for all; an interface's channels straight through. Windows ASIO apps arrive by WineASIO. |
+| ASIO's equal | Done | One graph for all; an interface's channels straight through. A Windows app is made to play by ASIO at every build, at the engine's own 64 samples. 64-bit apps only. |
 | Sample-accurate sound between apps | Done | Connections, remembered and made again. |
 | Universal MIDI, MIDI 2.0 | Made | In the kernel, the sequencer and PipeWire. Few apps speak it yet. |
 | System-wide plug-ins | Partly | VST3, LV2 and VST2 open on their own. CLAP in Kalibre only. Windows plug-ins by yabridge, set up by hand. |
@@ -55,7 +55,7 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 | | | |
 |---|---|---|
 | Native, Linux (AppImage), web | Made | |
-| Windows | Made | Wine. Many apps work; copy-protected ones often don't. |
+| Windows | Tried | Wine. Many apps work; copy-protected ones often don't. |
 | Flathub | Made | |
 | Containers to build software in | Tried | Each sees only its own folder in Workshops. |
 | Kalibre | Made | Comes with it. |

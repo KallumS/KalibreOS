@@ -47,6 +47,8 @@
         kernel = (pkgs.callPackage ./system/kernel-package.nix { }).kernel;
         services = pkgs.callPackage ./packages/services.nix { };
         ui = pkgs.callPackage ./packages/ui.nix { };
+        asio = pkgs.callPackage ./packages/asio.nix { };
+        asio-test = pkgs.callPackage ./packages/asio-test.nix { };
         kalibre = pkgs.callPackage ./packages/kalibre.nix { };
         system = self.nixosConfigurations.kalibreos.config.system.build.toplevel;
         image = self.nixosConfigurations.kalibreos.config.system.build.image;
@@ -58,7 +60,12 @@
         packages = with pkgs; [
           cargo rustc rustfmt clippy sqlite bubblewrap ffmpeg-headless imagemagick poppler-utils python3
           pipewire wireplumber dbus pulseaudio qemu zstd jq openssl
+          wineWow64Packages.stable
         ];
+        # for tools/test-asio.sh
+        KOS_WINEASIO = self.packages.${system}.asio;
+        KOS_JACK = "${pkgs.pipewire.jack}/lib";
+        KOS_ASIO_TEST = "${self.packages.${system}.asio-test}/bin/asio-test.exe";
         FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.inter pkgs.dejavu_fonts ]; };
         QT_QPA_PLATFORM = "offscreen";
       };

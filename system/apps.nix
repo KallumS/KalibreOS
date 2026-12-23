@@ -8,7 +8,7 @@ let
     install -m755 ${./apps/kos-container} $out/bin/kos-container
     patchShebangs $out/bin
     wrapProgram $out/bin/kos-wine --prefix PATH : ${lib.makeBinPath [ wine pkgs.coreutils pkgs.findutils pkgs.gnugrep pkgs.pipewire.jack ]} \
-      --set KOS_WINEASIO ${pkgs.wineasio} --prefix LD_LIBRARY_PATH : ${pkgs.pipewire.jack}/lib
+      --set KOS_WINEASIO ${pkgs.callPackage ../packages/asio.nix { }} --prefix LD_LIBRARY_PATH : ${pkgs.pipewire.jack}/lib
     # /run/wrappers: podman needs the newuidmap that may give a container its own users
     wrapProgram $out/bin/kos-container --prefix PATH : /run/wrappers/bin:${lib.makeBinPath [ pkgs.podman pkgs.foot pkgs.coreutils ]}
   '';

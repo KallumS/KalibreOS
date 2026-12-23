@@ -14,7 +14,10 @@
   <placement><policy>center</policy></placement>
   <focus><followMouse>no</followMouse><raiseOnFocus>yes</raiseOnFocus></focus>
   <windowRules>
-    <windowRule identifier="*" type="normal"><action name="Maximize"/></windowRule>
+    <!-- Windows apps come at the size they were made for: many can't be any other. -->
+    <windowRule identifier="*" type="normal">
+      <action name="If"><query identifier="*.exe"/><else><action name="Maximize"/></else></action>
+    </windowRule>
   </windowRules>
   <keyboard>
     <repeatRate>30</repeatRate><repeatDelay>300</repeatDelay>
