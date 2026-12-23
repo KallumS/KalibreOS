@@ -65,7 +65,7 @@ Window {
                 message.say({ wrong: params.name + " closed unexpectedly. Nothing else was affected. Open it again from the bar.", about: params.app })
             if (service === "apps" && (what === "opened" || what === "ready")) message.settled(params.app)
             if (service === "apps" && what === "opened" && params.first)
-                message.say({ said: "Getting Windows ready for " + params.name + ". This takes a minute or two, the first time only.", about: params.app })
+                message.say({ said: "Getting Windows ready for " + params.name + ". This takes up to a minute, the first time only.", about: params.app })
         }
     }
     Timer {

@@ -47,7 +47,7 @@ Plug an interface in and it's ready. There's nothing to install and no driver to
 
 **Apps › Add an App…** takes:
 
-- a **Windows** program (`.exe`, `.msi`). The first opening takes a minute or two. An installer runs then; after that the app opens. In its sound settings choose ASIO, then WineASIO.
+- a **Windows** program (`.exe`, `.msi`). The first opening takes up to a minute. An installer runs then; after that the app opens. In its sound settings choose ASIO, then WineASIO.
 - a **Linux** program (`.AppImage`)
 - a **web** address
 - a name from **Flathub**, such as `org.audacityteam.Audacity`

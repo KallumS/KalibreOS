@@ -5,7 +5,7 @@ set -u
 program=$1; shift
 export WINEPREFIX=${WINEPREFIX:-$HOME/.wine} WINEDLLOVERRIDES="mscoree,mshtml=;winemenubuilder.exe=d"
 if [ ! -e "$WINEPREFIX/kalibre-ready" ]; then (
-  unset DISPLAY WAYLAND_DISPLAY # the bar says what's happening (kos-apps tells it)
+  export DISPLAY= WAYLAND_DISPLAY=/nowhere # no window of its own: the bar says what's happening (kos-apps tells it)
   wineboot --init
   # Twice: Wine finds it as wineasio, and it registers itself as wineasio64.
   for f in wineasio wineasio64; do install -m644 "$KOS_WINEASIO/lib/wine/x86_64-windows/wineasio.dll" "$WINEPREFIX/drive_c/windows/system32/$f.dll"; done
