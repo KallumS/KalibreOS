@@ -98,6 +98,7 @@ impl Apps {
             runtime: kos_bus::runtime_dir(),
             wayland: env("WAYLAND_DISPLAY").unwrap_or_default(),
             display: env("DISPLAY").unwrap_or_default(),
+            dark: sandbox::dark(kos_bus::read_json(&kos_bus::data_dir().join("look.json"))),
         };
         std::fs::create_dir_all(&place.app_home)?;
         let inside = match a.kind {
@@ -377,7 +378,7 @@ mod tests {
     fn flatpaks_get_what_was_allowed_and_nothing_else() {
         let mut a = App { id: "org.x.Y".into(), exec: vec!["org.x.Y".into()], ..Default::default() };
         a.wants.files.insert("Documents".into(), String::new());
-        let at = Place { home: "/home/me".into(), app_home: "/a".into(), runtime: "/run/user/1".into(), wayland: String::new(), display: String::new() };
+        let at = Place { home: "/home/me".into(), app_home: "/a".into(), runtime: "/run/user/1".into(), wayland: String::new(), display: String::new(), dark: true };
         let shut = flatpak(&a, &BTreeSet::new(), &at, &[]).join(" ");
         assert!(shut.contains("--unshare=network") && shut.contains("sound-play-pulse") && !shut.contains("/home/me"));
         let open = flatpak(&a, &["network", "microphone", "files:Documents"].map(String::from).into(), &at, &[]).join(" ");

@@ -15,6 +15,12 @@ pub struct Place {
     pub runtime: PathBuf,   // XDG_RUNTIME_DIR
     pub wayland: String,    // the display's socket, by name
     pub display: String,    // X11's, for apps that need it
+    pub dark: bool,         // the theme's
+}
+
+/// Whether the theme chosen in Settings is dark: all but Porcelain (4).
+pub fn dark(look: Option<serde_json::Value>) -> bool {
+    look.and_then(|l| l["theme"].as_i64()) != Some(4)
 }
 
 /// Read-only parts of the system an app needs to start at all.
@@ -53,6 +59,9 @@ pub fn walls(app: &App, allowed: &BTreeSet<String>, files: &[PathBuf], at: &Plac
         }
     }
     add(&["--setenv", "KALIBREOS", "1"]);
+    if at.dark {
+        add(&["--setenv", "ADW_DEBUG_COLOR_SCHEME", "prefer-dark"]);
+    }
 
     // A window, and the graphics card to draw it with.
     let socket = |name: &str| s(&at.runtime.join(name));
@@ -115,15 +124,15 @@ pub fn walls(app: &App, allowed: &BTreeSet<String>, files: &[PathBuf], at: &Plac
         add(&["--setenv", "WINEPREFIX", &format!("{home}/.wine"), "--setenv", "WINEDEBUG", "-all"]);
     }
     a.push("--".into());
-    a.extend(command(app, &home));
+    a.extend(command(app, &home, at.dark));
     a.extend(files.iter().map(|f| s(f)));
     a
 }
 
 /// What is run inside.
-fn command(app: &App, home: &str) -> Vec<String> {
+fn command(app: &App, home: &str, dark: bool) -> Vec<String> {
     let first = app.exec[0].clone();
-    match app.kind {
+    let mut words = match app.kind {
         // kos-wine sets Windows up the first time, with ASIO onto our sound.
         Kind::Windows => ["kos-wine".to_string()].into_iter().chain(app.exec.clone()).collect(),
         // Chromium's own sandbox is inside ours.
@@ -135,7 +144,11 @@ fn command(app: &App, home: &str) -> Vec<String> {
             "--no-first-run".into(),
         ],
         _ => app.exec.clone(),
+    };
+    if dark && words[0] == "chromium" {
+        words.insert(1, "--force-dark-mode".into());
     }
+    words
 }
 
 #[cfg(test)]
@@ -158,6 +171,7 @@ mod tests {
             runtime: root.join("run"),
             wayland: "wayland-9".into(),
             display: String::new(),
+            dark: true,
         }
     }
     fn app(script: &str) -> App {
@@ -203,6 +217,18 @@ mod tests {
         // What it writes in its Home stays in its own.
         inside(&at, "echo hi > $HOME/kept", &[], &[]);
         assert!(at.app_home.join("kept").exists() && !at.home.join("kept").exists());
+    }
+
+    #[test]
+    fn apps_are_dark_when_the_desk_is() {
+        let mut at = place("dark");
+        let web = App { exec: vec!["https://example.com".into()], kind: Kind::Web, ..app("x") };
+        let say = |at: &Place, a: &App| walls(a, &BTreeSet::new(), &[], at, &|_| None).join(" ");
+        assert!(say(&at, &app("x")).contains("ADW_DEBUG_COLOR_SCHEME prefer-dark"));
+        assert!(say(&at, &web).contains("chromium --force-dark-mode --app=https://example.com"));
+        at.dark = false;
+        assert!(!say(&at, &app("x")).contains("COLOR_SCHEME") && !say(&at, &web).contains("--force-dark-mode"));
+        assert!(dark(None) && dark(Some(serde_json::json!({ "theme": 0 }))) && !dark(Some(serde_json::json!({ "theme": 4 }))));
     }
 
     #[test]
