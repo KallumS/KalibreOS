@@ -21,6 +21,17 @@ stdenv.mkDerivation {
   src = from "KallumS" "Kalibre" "3d4de4f0189ffbfe5cae5c1fc956ced4b6d66214" "sha256-5MofvYlb/IasmofR2HV2csEJC1yiWc1JiiyYIM/Gr5I=" { };
   nativeBuildInputs = [ cmake ninja pkg-config makeWrapper python3 ];
   buildInputs = [ alsa-lib jack2 freetype fontconfig libx11 libxrandr libxinerama libxcursor libxext libxcomposite libxi cairo pango harfbuzz libGL ladspa-header ];
+  # Kalibre at this commit opens without its own look (nothing makes one since
+  # JUCE went): plain blue buttons, their words cut short. To go when it's
+  # mended there.
+  postPatch = ''
+    substituteInPlace Source/App/Main.cpp \
+      --replace-fail '        plugins = std::make_unique<PluginManager>();' '        look = std::make_unique<theme::LookAndFeel>();
+        plugins = std::make_unique<PluginManager>();' \
+      --replace-fail '    std::unique_ptr<PluginManager> plugins;' '    std::unique_ptr<theme::LookAndFeel> look;   // made first, gone last
+    std::unique_ptr<PluginManager> plugins;'
+    sed -i '0,/#include/s//#include "Theme.h"\n#include/' Source/App/Main.cpp
+  '';
   # Where its build would have put them. Copies, since Kalibre corrects a line of ysfx.
   preConfigure = lib.concatStrings (lib.mapAttrsToList (n: s: let at = "build/_deps/${lib.toLower n}-src"; in ''
     mkdir -p build/_deps; cp -r --no-preserve=mode ${s} ${at}

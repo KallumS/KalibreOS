@@ -13,6 +13,7 @@ Kalibre's values are KalibreOS's (0001). When two things pull apart, the one nea
 - [`docs/AGENTS.md`](docs/AGENTS.md): what an AI can do through MCP.
 - [`docs/COLOUR.md`](docs/COLOUR.md): colours, sizes, words.
 - [`docs/CHANGES.md`](docs/CHANGES.md): a line for every change.
+- [`docs/apple-hig-review.md`](docs/apple-hig-review.md): the windows against Apple's Foundations.
 - [`docs/sessions/`](docs/sessions/): one log per working session.
 
 ## Working on it
