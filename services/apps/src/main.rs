@@ -119,7 +119,7 @@ impl Apps {
         let (started, start) = std::sync::mpsc::channel();
         let (go, gone_on) = std::sync::mpsc::channel::<()>();
         let me = self.clone();
-        let (its_id, its_name) = (a.id.clone(), a.name.clone());
+        let (its_id, its_name, kind) = (a.id.clone(), a.name.clone(), a.kind);
         std::thread::spawn(move || {
             let mut child = match Command::new(&words[0]).args(&words[1..]).stdin(Stdio::null()).spawn() {
                 Ok(c) => c,
@@ -130,8 +130,7 @@ impl Apps {
             let _ = gone_on.recv();
             let ended = child.wait().ok();
             me.running.lock().unwrap().remove(&n);
-            // A crash is said; being closed isn't one.
-            let crashed = ended.is_some_and(|e| !e.success() && e.code() != Some(143));
+            let crashed = ended.is_some_and(|e| crashed(kind, e.success(), e.code()));
             kos_bus::log(if crashed { "app.crashed" } else { "app.closed" }, json!({"app": its_id, "name": its_name, "code": ended.and_then(|e| e.code())}));
             me.hub.tell("closed", json!({"app": its_id, "name": its_name, "run": n, "crashed": crashed}));
         });
@@ -288,6 +287,15 @@ fn flatpaks() -> Vec<App> {
         .collect()
 }
 
+/// A crash is said; being closed isn't one.
+fn crashed(kind: Kind, well: bool, code: Option<i32>) -> bool {
+    match kind {
+        // Its window ends as the last thing typed in it did; 230 is the window itself failing.
+        Kind::Container => matches!(code, None | Some(230)),
+        _ => !well && code != Some(143),
+    }
+}
+
 /// Flatpak has its own walls; this makes them say what the person said.
 fn flatpak(a: &App, allowed: &BTreeSet<String>, at: &Place, files: &[PathBuf]) -> Vec<String> {
     let mut w: Vec<String> = ["flatpak", "run", "--nosocket=pulseaudio", "--nofilesystem=xdg-run/pipewire-0", "--nofilesystem=home", "--nofilesystem=host"]
@@ -372,6 +380,14 @@ mod tests {
         assert!(a.check().is_ok() && toml::from_str::<App>(&toml::to_string(&a).unwrap()).is_ok());
         assert!(made_from("/nowhere/x.exe", None).is_err());
         assert!(made_from("container:fedora", None).unwrap().exec.contains(&"fedora".to_string()));
+    }
+
+    #[test]
+    fn being_closed_isnt_a_crash() {
+        assert!(crashed(Kind::Linux, false, None) && crashed(Kind::Linux, false, Some(1)));
+        assert!(!crashed(Kind::Linux, true, Some(0)) && !crashed(Kind::Linux, false, Some(143)));
+        // A container's window ends as the last thing typed in it did.
+        assert!(!crashed(Kind::Container, false, Some(1)) && crashed(Kind::Container, false, Some(230)));
     }
 
     #[test]
