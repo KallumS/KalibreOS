@@ -11,6 +11,8 @@ rustPlatform.buildRustPackage {
   cargoLock.lockFile = ../services/Cargo.lock;
   buildInputs = [ sqlite ];
   nativeCheckInputs = [ bubblewrap ];
+  # What comes with KalibreOS.
+  postInstall = "install -Dm644 -t $out/share/kalibre/apps ../apps/*.toml";
   # Nix builds inside walls of its own, where bubblewrap can't build more:
   # these run in tools/test.sh and on CI instead.
   checkFlags = [

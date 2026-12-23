@@ -111,7 +111,7 @@ Window {
                     spacing: Look.px(6)
                     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                     Icon { visible: index > 0; name: "right"; size: Look.px(12); color: Look.textDim; anchors.verticalCenter: parent.verticalCenter }
-                    Words { text: modelData.name; bold: here; points: 15; dim: !here; anchors.verticalCenter: parent.verticalCenter; Accessible.role: Accessible.Link; TapHandler { onTapped: if (!here) win.go("folders", modelData.path) } }
+                    Words { text: modelData.name; bold: here; points: 15; dim: !here; anchors.verticalCenter: parent.verticalCenter; Accessible.role: Accessible.Link; Tap { onTapped: if (!here) win.go("folders", modelData.path) } }
                 }
             }
             Words { visible: win.way !== "folders"; text: win.heading; bold: true; points: 15; anchors.verticalCenter: parent.verticalCenter }
@@ -221,7 +221,7 @@ Window {
                         Icon { name: entry.shown ? "down" : "right"; size: Look.px(13); color: Look.textDim; anchors.centerIn: parent }
                         Accessible.role: Accessible.Button
                         Accessible.name: (entry.shown ? "Close " : "View ") + entry.modelData.name
-                        TapHandler { onTapped: { win.choose(entry.modelData.path, false); win.flip(entry.modelData.path) } }
+                        Tap { onTapped: { win.choose(entry.modelData.path, false); win.flip(entry.modelData.path) } }
                     }
                     Icon { id: sign; x: Look.px(32); anchors.verticalCenter: parent.verticalCenter; size: Look.px(20)
                         color: entry.modelData.folder ? Look.control : Look.textDim
@@ -247,7 +247,7 @@ Window {
                         Words { text: win.when(entry.modelData.changed); dim: true; points: 11.5; anchors.right: parent.right }
                     }
                     HoverHandler { id: over }
-                    TapHandler {
+                    Tap {
                         gesturePolicy: TapHandler.DragThreshold
                         onTapped: (e) => { list.forceActiveFocus(); win.choose(entry.modelData.path, e.modifiers & Qt.ControlModifier) }
                         onDoubleTapped: win.open(entry.modelData)

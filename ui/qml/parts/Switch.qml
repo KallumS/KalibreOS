@@ -43,6 +43,6 @@ Item {
             Behavior on x { enabled: Look.fades; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         }
     }
-    TapHandler { onTapped: me.flipped(!me.on) }
+    Tap { onTapped: me.flipped(!me.on) }
     Ring {}
 }

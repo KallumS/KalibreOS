@@ -31,6 +31,9 @@ in
         "mem.mlock-all" = true;
       };
     };
+    # A JACK app that picks an input by itself gets a microphone, never the
+    # speakers' own sound: that could feed back. Connections still can.
+    extraConfig.jack."10-kalibre"."jack.properties"."jack.show-monitor" = false;
     extraConfig.pipewire-pulse."10-kalibre"."stream.properties"."resample.quality" = 10;
     extraConfig.client."10-kalibre"."stream.properties"."resample.quality" = 10;
     wireplumber = {

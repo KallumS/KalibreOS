@@ -8,12 +8,15 @@ Rectangle {
     property string said
     property bool wrong: false
     property bool canUndo: false
+    property string about            // what it's of, so it can go once that's put right
     signal undo()
     function say(r) {
         if (!r || (!r.said && !r.wrong)) return
         wrong = !!r.wrong
         said = r.wrong || r.said
+        about = r.about || ""
     }
+    function settled(what) { if (what && about === what) said = "" }
     height: said ? Math.max(Look.px(36), line.implicitHeight + Look.px(16)) : 0
     visible: height > 0
     color: Look.ground

@@ -32,7 +32,7 @@ Item {
         color: me.held ? Look.accent : Look.control
     }
     DragHandler { id: drag; target: null; yAxis.enabled: false; onCentroidChanged: if (active) me.to(centroid.position.x) }
-    TapHandler { id: tap; onTapped: (e) => me.to(e.position.x) }
+    Tap { id: tap; onTapped: (e) => me.to(e.position.x) }
     WheelHandler { onWheel: (e) => me.moved(Math.max(0, Math.min(1, me.value + e.angleDelta.y / 2400))) }
     Ring {}
 }

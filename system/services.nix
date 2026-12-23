@@ -61,7 +61,8 @@ in
       "d /var/lib/kalibre/parts 0755 root root -"
       "d /var/cache/kalibre 0700 root root -"
     ];
-    systemd.user.tmpfiles.rules = [ "d %t/kalibre 0700 - - -" "d %t/pulse 0700 - - -" ];
+    systemd.user.tmpfiles.rules = [ "d %t/kalibre 0700 - - -" "d %t/pulse 0700 - - -" ]
+      ++ map (f: "d %h/${f} 0755 - - -") [ "Music" "Documents" "Pictures" "Videos" "Downloads" ];
     systemd.user.services = {
       # The doors in sound.nix are in this folder.
       pipewire.after = [ "systemd-tmpfiles-setup.service" ];
@@ -90,7 +91,7 @@ in
       };
       kos-mcp = person "kos-mcp" "Lets an AI you choose use the computer" {
         path = [ pkgs.grim pkgs.wlrctl pkgs.wtype pkgs.glib ];
-        serviceConfig = walls // { IPAddressAllow = "localhost"; IPAddressDeny = "any"; };
+        serviceConfig = walls; # it listens on this computer alone (127.0.0.1)
       };
     };
 

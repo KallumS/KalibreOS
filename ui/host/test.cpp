@@ -2,6 +2,12 @@
 #include "files.h"
 #include "look.h"
 #include <QDir>
+#include <QGuiApplication>
+#include <QQmlComponent>
+#include <QQmlEngine>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -100,9 +106,45 @@ private slots:
         QCOMPARE (names, QStringList ({ "Zed", "Take 1.wav", "take 2.wav", "Take 10.wav" }));
     }
 
+    // Someone who presses slowly still pressed it.
+    void aSlowPressIsAPress()
+    {
+        Look l (m_home.path() + "/press.json");
+        qmlRegisterSingletonInstance ("Kalibre", 1, 0, "Look", &l);
+        QQmlEngine e;
+        for (const auto* at : { KOS_QT "/qt-6/qml", KOS_QT "/qml", KOS_QT "/../qml" }) e.addImportPath (at);
+        for (const auto* part : { "Press", "Switch" })
+        {
+            QQmlComponent c (&e, QUrl::fromLocalFile (QStringLiteral (KOS_QML "/parts/%1.qml").arg (part)));
+            QScopedPointer<QObject> made (c.createWithInitialProperties ({ { "label", "On" } }));
+            QVERIFY2 (made, qPrintable (c.errorString()));
+            auto* item = qobject_cast<QQuickItem*> (made.data());
+            QQuickWindow w;
+            w.resize (300, 100);
+            item->setParentItem (w.contentItem());
+            item->setSize ({ 200, 28 });
+            w.show();
+            QVERIFY (QTest::qWaitForWindowExposed (&w));
+            QSignalSpy spy (item, qstrcmp (part, "Press") ? SIGNAL (flipped (bool)) : SIGNAL (pressed()));
+            const auto middle = item->mapToScene ({ 100, 14 }).toPoint();
+            QTest::mousePress (&w, Qt::LeftButton, {}, middle);
+            QTest::qWait (1100);
+            QTest::mouseRelease (&w, Qt::LeftButton, {}, middle);
+            QTRY_COMPARE (spy.count(), 1);
+            item->setParentItem (nullptr);
+        }
+    }
+
 private:
     QTemporaryDir m_home;
 };
 
-QTEST_GUILESS_MAIN (UiTest)
+int main (int argc, char** argv)
+{
+    qputenv ("QT_QPA_PLATFORM", "offscreen");
+    qputenv ("QT_QUICK_BACKEND", "software");
+    QGuiApplication app (argc, argv);
+    UiTest t;
+    return QTest::qExec (&t, argc, argv);
+}
 #include "test.moc"

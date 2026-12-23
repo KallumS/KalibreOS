@@ -134,7 +134,7 @@ Item {
                     width: Look.px(2); height: parent.height; color: Look.focus
                     x: Look.px(6) + (player.duration ? player.position / player.duration : 0) * wave.width
                 }
-                TapHandler { onTapped: e => { player.play(); player.position = Math.max(0, (e.position.x - Look.px(6)) / wave.width) * me.view.seconds * 1000 } }
+                Tap { onTapped: e => { player.play(); player.position = Math.max(0, (e.position.x - Look.px(6)) / wave.width) * me.view.seconds * 1000 } }
             }
             Row {
                 spacing: Look.px(10)
@@ -159,7 +159,7 @@ Item {
                 color: Look.roll; radius: Look.px(6); clip: true
                 Image { anchors.fill: parent; source: Files.url(me.view.poster); fillMode: Image.PreserveAspectFit; visible: player.playbackState === MediaPlayer.StoppedState }
                 VideoOutput { id: screen; anchors.fill: parent; visible: player.playbackState !== MediaPlayer.StoppedState }
-                TapHandler { onTapped: player.playing ? player.pause() : player.play() }
+                Tap { onTapped: player.playing ? player.pause() : player.play() }
             }
             Row {
                 spacing: Look.px(10)

@@ -59,7 +59,8 @@ Window {
             if (service === "audio" && what === "changed") bar.sound = params
             else bar.refresh(service)
             if (service === "apps" && params && params.crashed)
-                message.say({ wrong: params.name + " closed unexpectedly. Nothing else was affected. Open it again from the bar." })
+                message.say({ wrong: params.name + " closed unexpectedly. Nothing else was affected. Open it again from the bar.", about: params.app })
+            if (service === "apps" && what === "opened") message.settled(params.app)
         }
     }
     Timer {
@@ -105,7 +106,7 @@ Window {
         Rectangle { visible: it.mark.a > 0; width: Look.px(8); height: width; radius: width / 2; color: it.mark; x: parent.width - Look.px(20); y: Look.px(8) }
         Accessible.description: running ? "Running" : ""
         HoverHandler { id: over }
-        TapHandler { id: tap; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: it.pressed() }
+        Tap { id: tap; onTapped: it.pressed() }
     }
 
     Column {
@@ -159,7 +160,7 @@ Window {
         title: "Desk"
         width: 1600; height: 900
         Component.onCompleted: { Desk.place(ground, "ground"); if (!Desk.rendering) visible = true }
-        TapHandler { onTapped: bar.open = "" }
+        Tap { onTapped: bar.open = "" }
     }
 
     Window {

@@ -192,7 +192,8 @@ impl Apps {
 /// No app can use up the computer: each has a share, and when memory runs
 /// short the greedy one is stopped, not the sound.
 fn limits(a: &App, n: u64) -> Vec<String> {
-    if !Path::new("/run/systemd/system").exists() {
+    // Always there in KalibreOS; not where the services are only being tried.
+    if !kos_bus::runtime_dir().join("systemd/private").exists() {
         return vec!["env".into()];
     }
     let mut w: Vec<String> = ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--slice=kalibre-apps.slice"].map(String::from).into();

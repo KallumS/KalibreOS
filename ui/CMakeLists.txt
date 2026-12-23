@@ -18,6 +18,7 @@ target_compile_definitions(kos-ui PRIVATE KOS_QML="${CMAKE_INSTALL_FULL_DATADIR}
 enable_testing()
 add_executable(kos-ui-test host/test.cpp)
 target_link_libraries(kos-ui-test PRIVATE kos-parts Qt6::Test)
+target_compile_definitions(kos-ui-test PRIVATE KOS_QML="${CMAKE_SOURCE_DIR}/qml" KOS_QT="${Qt6Quick_DIR}/../..")
 add_test(NAME ui COMMAND kos-ui-test)
 
 install(TARGETS kos-ui RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

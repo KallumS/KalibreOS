@@ -36,6 +36,6 @@ Rectangle {
         Row { id: extra; spacing: Look.px(6); anchors.verticalCenter: parent.verticalCenter }
     }
     HoverHandler { id: over }
-    TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: { me.forceActiveFocus(); me.pressed() } onDoubleTapped: me.twice() }
+    Tap { onTapped: { me.forceActiveFocus(); me.pressed() } onDoubleTapped: me.twice() }
     Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.color: Look.focus; border.width: Look.px(2); visible: me.activeFocus }
 }

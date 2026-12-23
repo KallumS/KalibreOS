@@ -3,6 +3,7 @@
 
   try.py start IMAGE FOLDER [--more 24G]   starts it; FOLDER keeps its disk, log and socket
   try.py picture FOLDER OUT.png            what's on its screen
+  try.py wait FOLDER [SECONDS]             until the bar is up; fails if it isn't in time
   try.py key FOLDER ctrl-alt-f2            presses keys
   try.py type FOLDER "words"               types
   try.py click FOLDER X Y                  clicks (of 1280 by 800)
@@ -25,6 +26,24 @@ def ask(folder, name, **args):
 
 def keys(folder, combo):
     ask(folder, "send-key", keys=[{"type": "qcode", "data": k} for k in combo.split("-")])
+
+def bar_is_up(folder):
+    """The bar's own colours: its ground down the left edge, and pale words on it."""
+    shot = f"{folder}/now.ppm"
+    ask(folder, "screendump", filename=os.path.abspath(shot)); time.sleep(0.3)
+    data = open(shot, "rb").read(); head = data.split(b"\n", 3)
+    if len(head) < 4 or head[0] != b"P6": return False
+    w, h = map(int, head[1].split()); at = lambda x, y: tuple(head[3][3 * (y * w + x):][:3])
+    like = lambda c, d: all(abs(a - b) < 12 for a, b in zip(c, d))
+    ground = all(like(at(3, y), (0x1B, 0x1F, 0x25)) for y in (5, h // 2, h - 5))
+    return ground and any(min(at(x, y)) > 180 for y in range(5, 60) for x in range(10, 66))
+
+def wait(folder, seconds=600):
+    until = time.time() + float(seconds)
+    while time.time() < until:
+        if bar_is_up(folder): return print("The desk is up.")
+        time.sleep(3)
+    sys.exit("The desk never came up.")
 
 def start(image, folder, more="24G"):
     os.makedirs(folder, exist_ok=True)
@@ -49,6 +68,7 @@ def main(what, *a):
     if what == "start": start(a[0], a[1], *(a[3:4] if "--more" in a else []))
     elif what == "picture":
         ask(a[0], "screendump", filename=os.path.abspath(a[1]), format="png"); time.sleep(0.5)
+    elif what == "wait": wait(*a)
     elif what == "key": keys(a[0], a[1])
     elif what == "type":
         named = {" ": "spc", "\n": "ret", "-": "minus", "/": "slash", ".": "dot", ",": "comma", "=": "equal", ";": "semicolon", "'": "apostrophe"}

@@ -25,6 +25,8 @@
       ];
     };
   };
+  # The folders it watches have to be there first.
+  systemd.services.audit-rules-nixos.after = [ "systemd-tmpfiles-setup.service" "local-fs.target" ];
   boot.kernel.sysctl = {
     "kernel.kptr_restrict" = 2;
     "kernel.dmesg_restrict" = 1;

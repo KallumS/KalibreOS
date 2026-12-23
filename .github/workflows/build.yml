@@ -79,6 +79,17 @@ jobs:
           nix build path:.#image -o image-made
           nix path-info -Sh ./system-made
           ls -lh image-made/
+      - name: It starts
+        run: |
+          sudo chmod 666 /dev/kvm
+          nix build --inputs-from . nixpkgs#qemu --no-link
+          PATH=$(nix eval --inputs-from . --raw nixpkgs#qemu.outPath)/bin:$PATH
+          tools/try.py start image-made/*.raw vm
+          tools/try.py wait vm 300 || { tools/try.py picture vm desk.png; exit 1; }
+          sleep 5; tools/try.py picture vm desk.png; tools/try.py stop vm; sleep 2; rm -rf vm
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: desk, path: desk.png, if-no-files-found: ignore }
       - name: What goes out
         env:
           KOS_SIGNING_KEY: ${{ secrets.KOS_SIGNING_KEY }}

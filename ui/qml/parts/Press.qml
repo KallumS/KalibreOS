@@ -40,6 +40,6 @@ Rectangle {
         Words { visible: me.label; text: me.label; color: Look.ink; anchors.verticalCenter: parent.verticalCenter }
     }
     HoverHandler { id: point }
-    TapHandler { id: tap; gesturePolicy: TapHandler.ReleaseWithinBounds; onTapped: me.pressed() }
+    Tap { id: tap; onTapped: me.pressed() }
     Ring {}
 }

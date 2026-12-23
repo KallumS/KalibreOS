@@ -25,7 +25,7 @@ Page {
                 Rectangle { width: Look.px(26); height: Look.px(14); radius: Look.px(4); color: Look.swatch(t.index, true); x: Look.px(12); y: Look.px(12) }
                 Icon { visible: t.on; name: "tick"; size: Look.px(16); color: Look.swatch(t.index, true); anchors { right: parent.right; rightMargin: Look.px(12); top: parent.top; topMargin: Look.px(11) } }
                 Words { text: t.modelData; color: t.color.hslLightness > 0.5 ? "#14171C" : "#F2F4F7"; x: Look.px(12); anchors { bottom: parent.bottom; bottomMargin: Look.px(10) } }
-                TapHandler { onTapped: Look.theme = t.index }
+                Tap { onTapped: Look.theme = t.index }
             }
         }
     }
