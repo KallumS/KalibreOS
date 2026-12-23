@@ -5,7 +5,7 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
-      # CI gives each build its number and says where updates are (tools/build.sh).
+      # CI gives each build its number and says where updates are (.github/workflows/build.yml).
       said = if builtins.pathExists ./build.json then builtins.fromJSON (builtins.readFile ./build.json) else { };
       make = more: nixpkgs.lib.nixosSystem {
         modules = [
