@@ -47,8 +47,12 @@ pub fn family(ending: &str) -> &'static str {
 /// Runs a decoder on one file, inside. It finds the file at /in and may
 /// write to /out, which is `out`.
 pub fn within(program: &str, args: &[&str], file: &Path, out: Option<&Path>) -> Result<Vec<u8>> {
+    within_secs(120, program, args, file, out)
+}
+
+fn within_secs(secs: u32, program: &str, args: &[&str], file: &Path, out: Option<&Path>) -> Result<Vec<u8>> {
     let mut c = Command::new("timeout");
-    c.args(["60", "bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]);
+    c.args([&secs.to_string(), "bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]);
     for p in ["/nix/store", "/run/current-system/sw", "/usr", "/bin", "/lib", "/lib64", "/etc/fonts", "/etc/ImageMagick-7"] {
         c.args(["--ro-bind-try", p, p]);
     }
@@ -59,6 +63,9 @@ pub fn within(program: &str, args: &[&str], file: &Path, out: Option<&Path>) -> 
     }
     c.arg("--").arg(program).args(args).stdin(Stdio::null());
     let done = c.output().map_err(|e| Fault(format!("Couldn’t open it: {e}.")))?;
+    if done.status.code() == Some(124) {
+        return Err(Fault("It took too long to open. If the computer is busy, close this and open it again in a moment.".into()));
+    }
     if !done.status.success() {
         let why = String::from_utf8_lossy(&done.stderr);
         return Err(Fault(format!("{program} couldn’t read it: {}", why.trim().lines().last().unwrap_or("no reason given"))));
@@ -196,4 +203,15 @@ fn song(raw: &[u8]) -> Option<Value> {
     v.get("kalibre")?;
     let tracks: Vec<Value> = v["tracks"].as_array()?.iter().take(200).map(|t| json!({"name": t["name"], "kind": t["kind"]})).collect();
     Some(json!({"as": "song", "name": v["name"], "tracks": tracks}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn says_when_its_time_ran_out() {
+        let e = within_secs(1, "sleep", &["20"], Path::new("/etc/passwd"), None).unwrap_err();
+        assert!(e.0.starts_with("It took too long"), "{e}");
+    }
 }

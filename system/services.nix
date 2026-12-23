@@ -86,8 +86,9 @@ in
       };
       kos-index = person "kos-index" "Gets to know your files" {
         path = [ pkgs.bubblewrap pkgs.ffmpeg-headless pkgs.imagemagick pkgs.poppler-utils pkgs.glib ];
-        # Last in every queue: it's never the reason something waits.
-        serviceConfig = { Nice = 19; IOSchedulingClass = "idle"; CPUSchedulingPolicy = "idle"; Slice = "background.slice"; MemoryHigh = "1G"; };
+        # Looking through files puts itself last in every queue (only_when_idle);
+        # opening one that's been asked for doesn't wait.
+        serviceConfig = { MemoryHigh = "1G"; };
       };
       kos-mcp = person "kos-mcp" "Lets an AI you choose use the computer" {
         path = [ pkgs.grim pkgs.wlrctl pkgs.wtype pkgs.glib ];

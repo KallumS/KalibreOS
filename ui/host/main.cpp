@@ -142,6 +142,9 @@ int main (int argc, char** argv)
         return 2;
     }
 
+    // Qt takes a window whose picture is slow to appear (0.1 s) for a hidden
+    // one, and draws it again once it's back: for ever, on a slow graphics card.
+    if (qEnvironmentVariableIsEmpty ("QT_WAYLAND_FRAME_CALLBACK_TIMEOUT")) qputenv ("QT_WAYLAND_FRAME_CALLBACK_TIMEOUT", "5000");
     QGuiApplication app (argc, argv);
     app.setOrganizationName ("Kalibre");
     app.setApplicationName ("kos-ui");

@@ -387,10 +387,16 @@ fn head(path: &Path) -> String {
     String::from_utf8_lossy(&b).into_owned()
 }
 
-/// Only when nothing else wants the computer (and so, whatever it starts).
+/// This thread, and whatever it starts, only when nothing else wants the
+/// computer or its drive. What the person asks to see doesn't wait like this.
 fn only_when_idle() {
     let p = libc::sched_param { sched_priority: 0 };
-    unsafe { libc::sched_setscheduler(0, libc::SCHED_IDLE, &p) };
+    let idle_drive = 3 << 13; // IOPRIO_CLASS_IDLE
+    unsafe {
+        libc::sched_setscheduler(0, libc::SCHED_IDLE, &p);
+        libc::setpriority(libc::PRIO_PROCESS, 0, 19);
+        libc::syscall(libc::SYS_ioprio_set, 1, 0, idle_drive);
+    }
 }
 
 fn main() -> Result<()> {
@@ -429,6 +435,17 @@ mod tests {
         std::fs::create_dir_all(d.join("home/Music/Harbour/Audio")).unwrap();
         let home = d.join("home").canonicalize().unwrap();
         (Index::open(&d.join("i.db"), home.clone(), d.join("cache"), Hub::default()).unwrap(), home)
+    }
+
+    #[test]
+    fn only_looking_through_waits_its_turn() {
+        let policy = || unsafe { libc::sched_getscheduler(0) };
+        let looking = std::thread::spawn(move || {
+            only_when_idle();
+            policy()
+        });
+        assert_eq!(looking.join().unwrap(), libc::SCHED_IDLE);
+        assert_eq!(policy(), libc::SCHED_OTHER);
     }
 
     #[test]

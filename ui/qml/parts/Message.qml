@@ -40,5 +40,5 @@ Rectangle {
         Press { visible: me.canUndo && !me.wrong; label: "Undo"; icon: "undo"; onPressed: me.undo() }
         Press { icon: "close"; about: "Dismiss"; onPressed: { me.said = ""; me.dismissed(me.about) } }
     }
-    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Look.rule }
+    Rectangle { visible: me.color.a > 0; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Look.rule }
 }
