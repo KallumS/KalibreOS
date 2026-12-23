@@ -20,6 +20,8 @@ pub struct Release {
     pub system: String,
     /// The pieces of the archive, in order.
     pub parts: Vec<Part>,
+    /// A list of what else it needs, which comes from NixOS's own store.
+    pub shared: Part,
     #[serde(default)]
     pub notes: String,
 }
@@ -33,6 +35,14 @@ fn decode(what: &str, text: &str) -> Result<Vec<u8>> {
     base64::engine::general_purpose::STANDARD.decode(text.trim()).map_err(|_| Fault(format!("The {what} is damaged.")))
 }
 
+fn plain(s: &str) -> bool {
+    !s.is_empty() && !s.starts_with(['.', '-']) && s.chars().all(|c| c.is_ascii_alphanumeric() || "-._+".contains(c))
+}
+/// One thing in the Nix store, by its whole name and nothing cleverer.
+pub fn in_store(path: &str) -> bool {
+    path.strip_prefix("/nix/store/").is_some_and(|p| plain(&p.replace(['?', '='], "")))
+}
+
 pub fn prove(json: &[u8], signature: &str, key: &str, installed: u64) -> Result<Release> {
     let no = || Fault("This update isn’t signed by KalibreOS’s maker, so it was left alone.".into());
     let key: [u8; 32] = decode("key for updates", key)?.try_into().map_err(|_| Fault("The key for updates is damaged.".into()))?;
@@ -43,9 +53,8 @@ pub fn prove(json: &[u8], signature: &str, key: &str, installed: u64) -> Result<
     if r.build <= installed {
         return Err(Fault(format!("Build {} isn’t newer than this one, Build {installed}.", r.build)));
     }
-    let plain = |s: &str| !s.is_empty() && !s.starts_with(['.', '-']) && s.chars().all(|c| c.is_ascii_alphanumeric() || "-._+".contains(c));
-    let store = r.system.strip_prefix("/nix/store/").is_some_and(plain);
-    if !store || r.parts.is_empty() || !r.parts.iter().all(|p| plain(&p.name)) {
+    let store = in_store(&r.system);
+    if !store || r.parts.is_empty() || !r.parts.iter().chain([&r.shared]).all(|p| plain(&p.name)) {
         return Err("This update names files it shouldn’t, so it was left alone.".into());
     }
     Ok(r)
@@ -75,7 +84,7 @@ mod tests {
         let (maker, thief) = (SigningKey::generate(&mut rand_core::OsRng), SigningKey::generate(&mut rand_core::OsRng));
         let key = b64(maker.verifying_key().as_bytes());
         let make = |system: &str, part: &str| {
-            serde_json::to_vec(&Release { build: 12, system: system.into(), parts: vec![Part { name: part.into(), sha256: "00".into() }], notes: String::new() }).unwrap()
+            serde_json::to_vec(&Release { build: 12, system: system.into(), parts: vec![Part { name: part.into(), sha256: "00".into() }], shared: Part { name: "shared.txt".into(), sha256: "00".into() }, notes: String::new() }).unwrap()
         };
         let good = make("/nix/store/abc-kalibreos", "update-0.zst");
         let sign = |k: &SigningKey, j: &[u8]| b64(&k.sign(j).to_bytes());

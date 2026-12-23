@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Somewhere to build software: kos-container NAME IMAGE
+# A whole Linux of its own, that sees none of your files. What you make in it
+# is kept in ~/Workshops/NAME, the one folder it shares.
+set -eu
+name=$1 image=$2
+case $image in */*) ;; *) image=docker.io/library/$image ;; esac
+shared=$HOME/Workshops/$name; mkdir -p "$shared"
+if podman container exists "$name"; then
+  exec foot --app-id "container.$name" --title "$name" podman start --attach --interactive "$name"
+fi
+exec foot --hold --app-id "container.$name" --title "$name" podman run --interactive --tty --name "$name" --hostname "$name" \
+  --cap-drop=net_raw --security-opt=no-new-privileges=false --volume "$shared:/work" --workdir /work "$image" sh -c 'command -v bash > /dev/null && exec bash; exec sh'

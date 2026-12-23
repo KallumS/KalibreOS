@@ -1,0 +1,80 @@
+# Builds and checks KalibreOS. Every push: the checks, and the image as an
+# artifact. A tag build-N: Build N, as a release, with the update for computers
+# that have it.
+name: Build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: Let walls be built inside walls
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: nix develop -c tools/test.sh
+      - name: The whole system can be made
+        run: nix eval --raw .#nixosConfigurations.kalibreos.config.system.build.toplevel.drvPath
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/share/swift /usr/local/.ghcup
+          sudo docker image prune -af > /dev/null
+          df -h /
+      - uses: cachix/install-nix-action@v31
+      - name: This build
+        run: |
+          n=${{ github.run_number }}
+          case "$GITHUB_REF" in refs/tags/build-*) n=${GITHUB_REF#refs/tags/build-};; esac
+          echo "N=$n" >> "$GITHUB_ENV"
+          jq -n --argjson build "$n" --arg revision "$GITHUB_SHA" --arg updates "https://github.com/$GITHUB_REPOSITORY/releases/latest/download" \
+            --arg key "$(cat system/updates.pub 2>/dev/null || true)" '{build: $build, revision: $revision, updates: $updates, key: $key}' > build.json
+          cat build.json
+      # The kernel takes over an hour: it's kept until it, or nixpkgs, changes.
+      - uses: actions/cache@v4
+        id: kernel
+        with:
+          path: ~/kernel
+          key: kernel-${{ hashFiles('system/kernel-package.nix', 'flake.lock') }}
+      - name: The kernel
+        run: |
+          if [ -d ~/kernel ]; then nix copy --all --no-check-sigs --from "file://$HOME/kernel"; fi
+          nix build path:.#kernel path:.#kernel.modules path:.#kernel.dev --no-link --print-out-paths > /tmp/kernel-paths
+          [ -d ~/kernel ] || nix copy --to "file://$HOME/kernel?compression=zstd" $(cat /tmp/kernel-paths)
+      - name: The image
+        run: |
+          nix build path:.#system -o system-made
+          nix build path:.#image -o image-made
+          nix path-info -Sh ./system-made
+          ls -lh image-made/
+      - name: What goes out
+        env:
+          KOS_SIGNING_KEY: ${{ secrets.KOS_SIGNING_KEY }}
+        run: |
+          nix shell nixpkgs#zstd nixpkgs#jq nixpkgs#openssl -c tools/release.sh system-made "$(ls image-made/*.raw)" out "$N" "Build $N"
+          ls -lh out
+          # Proved the way a computer will, before anyone can get it.
+          if [ -e out/release.json ]; then $(nix build path:.#services --no-link --print-out-paths)/bin/kos-system prove out "$(cat system/updates.pub)"; fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/build-') }}
+        with:
+          name: KalibreOS-${{ env.N }}
+          path: out/KalibreOS-*
+          compression-level: 0
+          retention-days: 14
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/build-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "build-$N" out/* --title "Build $N" --notes-file docs/INSTALL.md

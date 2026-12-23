@@ -61,47 +61,59 @@ impl System {
         release::prove(&std::fs::read(json)?, &std::fs::read_to_string(sig)?, key, a["build"].as_u64().unwrap_or(0))
     }
 
+    /// Gets one piece of an update and proves it's the one that was signed for.
+    fn piece(&self, from: &str, p: &release::Part) -> Result<PathBuf> {
+        let f = Path::new(UPDATES).join(&p.name);
+        let good = |f: &Path| release::fingerprint(f).is_ok_and(|h| h == p.sha256);
+        if !good(&f) {
+            fetch(&format!("{from}/{}", p.name), &f)?;
+        }
+        if !good(&f) {
+            let _ = std::fs::remove_file(&f);
+            return Err("Part of the update arrived damaged, so none of it was used. Try again.".into());
+        }
+        Ok(f)
+    }
+
     fn update(&self) -> Result<Value> {
         let r = self.check()?;
         let from = about()["updates"].as_str().unwrap_or("").to_string();
+        // Every part is proved before the first is used.
+        let mut files = vec![];
+        for (i, p) in r.parts.iter().enumerate() {
+            self.progress("Getting the update", i as f64 / r.parts.len() as f64 * 0.4);
+            files.push(self.piece(&from, p)?);
+        }
+        let list = self.piece(&from, &r.shared)?;
+        // What it shares with NixOS comes from there, and Nix proves it by its signatures.
+        let shared = std::fs::read_to_string(&list)?;
+        let shared: Vec<&str> = shared.lines().collect();
+        if !shared.iter().all(|p| release::in_store(p)) {
+            return Err("This update names files it shouldn’t, so it was left alone.".into());
+        }
+        for (i, some) in shared.chunks(200).enumerate() {
+            self.progress("Getting the update", 0.4 + 0.4 * (i * 200) as f64 / shared.len() as f64);
+            run("nix-store", &[&["--realise"], some].concat())?;
+        }
+        self.progress("Putting the update in place", 0.8);
         let mut import = Command::new("sh")
-            .args(["-c", "zstd --decompress --stdout | nix-store --import > /dev/null"])
+            .args(["-c", "zstd --decompress --stdout | nix-store --import"])
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .spawn()?;
-        // Every part is proved before the first is used.
-        let mut files: Vec<PathBuf> = vec![];
-        for (i, p) in r.parts.iter().enumerate() {
-            self.progress("Getting the update", i as f64 / r.parts.len() as f64 * 0.7);
-            let f = Path::new(UPDATES).join(&p.name);
-            let good = |f: &Path| release::fingerprint(f).is_ok_and(|h| h == p.sha256);
-            if !good(&f) {
-                fetch(&format!("{from}/{}", p.name), &f)?;
-            }
-            if !good(&f) {
-                let _ = std::fs::remove_file(&f);
-                let _ = import.kill();
-                let _ = import.wait();
-                return Err("Part of the update arrived damaged, so none of it was used. Try again.".into());
-            }
-            files.push(f);
-        }
-        self.progress("Putting the update in place", 0.75);
         {
             let mut to = import.stdin.take().ok_or("The update couldn’t be unpacked.")?;
             for f in &files {
                 std::io::copy(&mut std::fs::File::open(f)?, &mut to)?;
             }
         }
-        if !import.wait()?.success() {
+        if !import.wait()?.success() || run("nix-store", &["--check-validity", &r.system]).is_err() {
             return Err("The update couldn’t be unpacked. This build carries on as it was.".into());
         }
-        // The rest comes from NixOS's own store, which Nix proves by its signatures.
-        run("nix-store", &["--realise", &r.system])?;
         self.progress("Getting ready to start it", 0.9);
         run("nix-env", &["--profile", PROFILE, "--set", &r.system])?;
         run(&format!("{}/bin/switch-to-configuration", r.system), &["boot"])?;
-        for f in files {
+        for f in files.into_iter().chain([list]) {
             let _ = std::fs::remove_file(f);
         }
         kos_bus::log("system.updated", json!({"build": r.build, "from": about()["build"]}));
@@ -255,6 +267,20 @@ impl Service for System {
 fn main() -> Result<()> {
     if std::env::args().nth(1).as_deref() == Some("health") {
         return health();
+    }
+    // `kos-system prove FOLDER KEY`: is this release one a computer would take?
+    if let [_, what, dir, key] = &std::env::args().collect::<Vec<_>>()[..] {
+        if what == "prove" {
+            let at = |n: &str| Path::new(dir).join(n);
+            let r = release::prove(&std::fs::read(at("release.json"))?, &std::fs::read_to_string(at("release.json.sig"))?, key, 0)?;
+            for p in r.parts.iter().chain([&r.shared]) {
+                if release::fingerprint(&at(&p.name))? != p.sha256 {
+                    return Err(Fault(format!("{} isn’t what was signed for.", p.name)));
+                }
+            }
+            println!("Build {} is good: {} parts, all as signed.", r.build, r.parts.len() + 1);
+            return Ok(());
+        }
     }
     let hub = Hub::default();
     kos_bus::serve("system", Arc::new(System { busy: Mutex::default(), hub: hub.clone() }), hub, true)

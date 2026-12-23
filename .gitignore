@@ -2,3 +2,6 @@ services/target/
 result*
 *.qcow2
 *.raw
+build.json
+rel/
+
