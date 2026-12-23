@@ -1,0 +1,15 @@
+id = "org.kalibre.Kalibre"
+name = "Kalibre"
+exec = ["kalibre"]
+about = "Record, arrange, edit and mix, with your plug-ins."
+icon = "kalibre"
+opens = ["kalibre", "dawproject", "mid", "midi"]
+in_bar = true
+
+[wants]
+midi = true
+microphone = "To record what you play and sing."
+network = "For Ableton Link and MIDI over the network."
+
+[wants.files]
+Music = "Your songs and sounds are kept there."

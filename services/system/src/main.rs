@@ -1,0 +1,253 @@
+//! kos-system: the few things that need the whole computer's trust.
+//!
+//! Updating, going back, installing, turning off. It is the only part of
+//! KalibreOS's own that runs as the administrator, so it is kept small and
+//! does only what's listed in `call`. Only the person at the desk may ask.
+
+mod install;
+mod release;
+
+use kos_bus::{run, text, Fault, Hub, Peer, Result, Service};
+use release::Release;
+use serde_json::{json, Value};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+const PROFILE: &str = "/nix/var/nix/profiles/system";
+const UPDATES: &str = "/var/cache/kalibre";
+
+struct System {
+    busy: Mutex<Option<String>>,
+    hub: Hub,
+}
+
+/// About this build, from the image: {"build", "revision", "updates", "key"}.
+fn about() -> Value {
+    kos_bus::read_json(Path::new("/etc/kalibre/build.json")).unwrap_or(json!({"build": 0}))
+}
+
+fn fetch(url: &str, to: &Path) -> Result<()> {
+    run("curl", &["--fail", "--silent", "--show-error", "--location", "--proto", "=https", "--proto-redir", "=https", "--output", &to.to_string_lossy(), url]).map(|_| ())
+}
+
+impl System {
+    fn progress(&self, say: &str, part: f64) {
+        *self.busy.lock().unwrap() = if part < 1.0 { Some(say.into()) } else { None };
+        self.hub.tell("progress", json!({"say": say, "part": part}));
+    }
+
+    /// One long job at a time.
+    fn begin(&self, say: &str) -> Result<()> {
+        let mut b = self.busy.lock().unwrap();
+        if let Some(b) = b.as_ref() {
+            return Err(Fault(format!("KalibreOS is busy: {b}. Wait for it to finish.")));
+        }
+        *b = Some(say.into());
+        Ok(())
+    }
+
+    fn check(&self) -> Result<Release> {
+        let a = about();
+        let key = a["key"].as_str().filter(|k| !k.is_empty()).ok_or("This build has no key to prove updates with, so it can’t update itself. Install a released build to get updates.")?;
+        let from = a["updates"].as_str().ok_or("This build doesn’t know where its updates are.")?;
+        std::fs::create_dir_all(UPDATES)?;
+        let (json, sig) = (Path::new(UPDATES).join("release.json"), Path::new(UPDATES).join("release.json.sig"));
+        fetch(&format!("{from}/release.json"), &json).map_err(|_| Fault("The updates couldn’t be reached. Check the network, then try again.".into()))?;
+        fetch(&format!("{from}/release.json.sig"), &sig).map_err(|_| Fault("The update has no signature, so it was left alone.".into()))?;
+        release::prove(&std::fs::read(json)?, &std::fs::read_to_string(sig)?, key, a["build"].as_u64().unwrap_or(0))
+    }
+
+    fn update(&self) -> Result<Value> {
+        let r = self.check()?;
+        let from = about()["updates"].as_str().unwrap_or("").to_string();
+        let mut import = Command::new("sh")
+            .args(["-c", "zstd --decompress --stdout | nix-store --import > /dev/null"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()?;
+        // Every part is proved before the first is used.
+        let mut files: Vec<PathBuf> = vec![];
+        for (i, p) in r.parts.iter().enumerate() {
+            self.progress("Getting the update", i as f64 / r.parts.len() as f64 * 0.7);
+            let f = Path::new(UPDATES).join(&p.name);
+            let good = |f: &Path| release::fingerprint(f).is_ok_and(|h| h == p.sha256);
+            if !good(&f) {
+                fetch(&format!("{from}/{}", p.name), &f)?;
+            }
+            if !good(&f) {
+                let _ = std::fs::remove_file(&f);
+                let _ = import.kill();
+                let _ = import.wait();
+                return Err("Part of the update arrived damaged, so none of it was used. Try again.".into());
+            }
+            files.push(f);
+        }
+        self.progress("Putting the update in place", 0.75);
+        {
+            let mut to = import.stdin.take().ok_or("The update couldn’t be unpacked.")?;
+            for f in &files {
+                std::io::copy(&mut std::fs::File::open(f)?, &mut to)?;
+            }
+        }
+        if !import.wait()?.success() {
+            return Err("The update couldn’t be unpacked. This build carries on as it was.".into());
+        }
+        // The rest comes from NixOS's own store, which Nix proves by its signatures.
+        run("nix-store", &["--realise", &r.system])?;
+        self.progress("Getting ready to start it", 0.9);
+        run("nix-env", &["--profile", PROFILE, "--set", &r.system])?;
+        run(&format!("{}/bin/switch-to-configuration", r.system), &["boot"])?;
+        for f in files {
+            let _ = std::fs::remove_file(f);
+        }
+        kos_bus::log("system.updated", json!({"build": r.build, "from": about()["build"]}));
+        Ok(json!({"build": r.build, "restart": true}))
+    }
+
+    fn back(&self) -> Result<Value> {
+        run("nix-env", &["--profile", PROFILE, "--rollback"])?;
+        run(&format!("{PROFILE}/bin/switch-to-configuration"), &["boot"])?;
+        kos_bus::log("system.went_back", json!({"from": about()["build"]}));
+        Ok(json!({"restart": true}))
+    }
+
+    fn drives(&self) -> Result<Vec<Value>> {
+        let out = run("lsblk", &["--json", "--bytes", "--output", "PATH,TYPE,SIZE,RO,RM,TRAN,MODEL,LABEL,MOUNTPOINTS"])?;
+        Ok(install::drives(&serde_json::from_str(&out)?))
+    }
+
+    fn install(&self, p: &Value) -> Result<Value> {
+        let (disk, password, name) = (text(p, "drive")?, text(p, "password")?, text(p, "name")?);
+        install::check(disk, password, name, &self.drives()?)?;
+        kos_bus::log("system.install_started", json!({"drive": disk}));
+        let system = std::fs::canonicalize("/run/current-system")?;
+        let steps = install::plan(disk, &system.to_string_lossy(), Path::new("/dev/tpmrm0").exists());
+        let n = steps.len() as f64;
+        let mut chip = false;
+        let done = steps.iter().enumerate().try_for_each(|(i, s)| {
+            self.progress(s.say, i as f64 / n);
+            match feed(s, password) {
+                Ok(()) => chip |= s.program == "systemd-cryptenroll",
+                Err(e) if s.optional => eprintln!("kos-system: carried on without: {e}"),
+                Err(e) => return Err(Fault(format!("{} didn’t work: {e} The computer you’re using now is as it was.", s.say))),
+            }
+            Ok(())
+        });
+        let done = done.and_then(|_| person(Path::new(install::AT), name, password));
+        let _ = run("umount", &["--recursive", install::AT]);
+        let _ = run("cryptsetup", &["close", "kalibre-new"]);
+        done?;
+        kos_bus::log("system.installed", json!({"drive": disk, "chip": chip}));
+        Ok(json!({"chip": chip}))
+    }
+}
+
+fn feed(s: &install::Step, password: &str) -> Result<()> {
+    let mut c = Command::new(s.program)
+        .args(&s.args)
+        .stdin(if s.password { Stdio::piped() } else { Stdio::null() })
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| Fault(format!("{} couldn’t start: {e}.", s.program)))?;
+    if let Some(mut i) = c.stdin.take() {
+        i.write_all(password.as_bytes())?;
+    }
+    let out = c.wait_with_output()?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let why = String::from_utf8_lossy(&out.stderr);
+    Err(Fault(format!("{}.", why.trim().lines().last().unwrap_or("no reason given").trim_end_matches('.'))))
+}
+
+/// The person's name and password on the new drive, and that it asks for it.
+fn person(root: &Path, name: &str, password: &str) -> Result<()> {
+    let keep = root.join("var/lib/kalibre");
+    std::fs::create_dir_all(&keep)?;
+    let mut c = Command::new("mkpasswd").args(["--method=yescrypt", "--stdin"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+    c.stdin.take().ok_or("The password couldn’t be kept.")?.write_all(password.as_bytes())?;
+    let out = c.wait_with_output()?;
+    if !out.status.success() {
+        return Err("The password couldn’t be kept.".into());
+    }
+    // Read once by kos-person at the first start, which sets them and removes it.
+    let first = json!({"name": name, "password": String::from_utf8_lossy(&out.stdout).trim(), "lock": true});
+    let f = keep.join("person.json");
+    kos_bus::write_whole(&f, first.to_string().as_bytes())?;
+    std::fs::set_permissions(&f, std::os::unix::fs::PermissionsExt::from_mode(0o600))?;
+    Ok(())
+}
+
+/// Asked at each start, before a new build is trusted: is the desk there, is
+/// there sound, do the services answer? If not, the computer starts again,
+/// and after three tries the start-up menu goes back to the build before.
+fn health() -> Result<()> {
+    let uid = std::env::var("KOS_USER_UID").unwrap_or("1000".into());
+    let run_dir = PathBuf::from(format!("/run/user/{uid}"));
+    let needed = [
+        ("the activity log", PathBuf::from("/run/kalibre/log.sock")),
+        ("the sound", run_dir.join("pipewire-0")),
+        ("the permissions", run_dir.join("kalibre/permit.sock")),
+        ("the apps", run_dir.join("kalibre/apps.sock")),
+        ("the sound service", run_dir.join("kalibre/audio.sock")),
+        ("the desk", run_dir.join("kalibre/desk")),
+    ];
+    let until = Instant::now() + Duration::from_secs(std::env::var("KOS_HEALTH_SECS").ok().and_then(|s| s.parse().ok()).unwrap_or(120));
+    loop {
+        let missing: Vec<&str> = needed.iter().filter(|(_, p)| !p.exists()).map(|(n, _)| *n).collect();
+        if missing.is_empty() {
+            println!("KalibreOS started well.");
+            return Ok(());
+        }
+        if Instant::now() > until {
+            return Err(Fault(format!("This build didn’t start properly: {} never came.", missing.join(", "))));
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+}
+
+impl Service for System {
+    fn call(&self, peer: &Peer, method: &str, p: &Value) -> Result<Value> {
+        let person: u32 = std::env::var("KOS_USER_UID").ok().and_then(|u| u.parse().ok()).unwrap_or(1000);
+        if peer.uid != 0 && peer.uid != person {
+            return Err("Only the person using this computer can ask for that.".into());
+        }
+        let job = |say: &str, f: &dyn Fn() -> Result<Value>| {
+            self.begin(say)?;
+            let r = f();
+            self.progress("Done", 1.0);
+            r
+        };
+        match method {
+            "about" => {
+                let mut a = about();
+                a["busy"] = json!(*self.busy.lock().unwrap());
+                a["portable"] = json!(!Path::new("/dev/mapper/root").exists());
+                a["chip"] = json!(Path::new("/dev/tpmrm0").exists());
+                a["kernel"] = json!(std::fs::read_to_string("/proc/sys/kernel/osrelease").unwrap_or_default().trim());
+                Ok(a)
+            }
+            "check" => Ok(json!(self.check()?)),
+            "update" => job("updating", &|| self.update()),
+            "go_back" => job("going back", &|| self.back()),
+            "drives" => Ok(json!(self.drives()?)),
+            "install" => job("installing", &|| self.install(p)),
+            "restart" => run("systemctl", &["reboot"]).map(|_| json!(true)),
+            "turn_off" => run("systemctl", &["poweroff"]).map(|_| json!(true)),
+            "sleep" => run("systemctl", &["suspend"]).map(|_| json!(true)),
+            _ => Err(Fault(format!("The system has no “{method}”."))),
+        }
+    }
+}
+
+fn main() -> Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("health") {
+        return health();
+    }
+    let hub = Hub::default();
+    kos_bus::serve("system", Arc::new(System { busy: Mutex::default(), hub: hub.clone() }), hub, true)
+}

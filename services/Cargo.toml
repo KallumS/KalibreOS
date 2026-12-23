@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = ["bus", "log", "permit", "apps", "audio", "index", "system", "mcp"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+
+[workspace.dependencies]
+kos-bus = { path = "bus" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+sha2 = "0.10"
+libc = "0.2"
+
+[profile.release]
+strip = true
+lto = "thin"

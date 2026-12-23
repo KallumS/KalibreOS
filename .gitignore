@@ -1,0 +1,4 @@
+services/target/
+result*
+*.qcow2
+*.raw
