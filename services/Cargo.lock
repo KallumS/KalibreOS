@@ -405,6 +405,7 @@ dependencies = [
  "base64",
  "ed25519-dalek",
  "kos-bus",
+ "libc",
  "rand_core",
  "serde",
  "serde_json",

@@ -138,11 +138,29 @@ impl System {
         kos_bus::log("system.install_started", json!({"drive": disk}));
         let system = std::fs::canonicalize("/run/current-system")?;
         let steps = install::plan(disk, &system.to_string_lossy(), Path::new("/dev/tpmrm0").exists());
-        let n = steps.len() as f64;
         let mut chip = false;
+        let copying = steps.iter().position(|s| s.program == "nixos-install").unwrap_or(steps.len());
         let done = steps.iter().enumerate().try_for_each(|(i, s)| {
-            self.progress(s.say, i as f64 / n);
-            match feed(s, password) {
+            // Copying is nearly all of the time, so it's nearly all of the bar:
+            // how full the new drive is, against this one.
+            let went = std::sync::atomic::AtomicBool::new(false);
+            let fed = std::thread::scope(|t| {
+                if i == copying {
+                    t.spawn(|| {
+                        while !went.load(std::sync::atomic::Ordering::Relaxed) {
+                            let part = used(install::AT) / used("/").max(1.0);
+                            self.progress(s.say, 0.05 + 0.9 * part.min(1.0));
+                            std::thread::sleep(std::time::Duration::from_secs(1));
+                        }
+                    });
+                } else {
+                    self.progress(s.say, if i < copying { 0.05 * i as f64 / copying as f64 } else { 0.96 });
+                }
+                let fed = feed(s, password);
+                went.store(true, std::sync::atomic::Ordering::Relaxed);
+                fed
+            });
+            match fed {
                 Ok(()) => chip |= s.program == "systemd-cryptenroll",
                 Err(e) if s.optional => eprintln!("kos-system: carried on without: {e}"),
                 Err(e) => return Err(Fault(format!("{} didn’t work: {e} The computer you’re using now is as it was.", s.say))),
@@ -156,6 +174,16 @@ impl System {
         kos_bus::log("system.installed", json!({"drive": disk, "chip": chip}));
         Ok(json!({"chip": chip}))
     }
+}
+
+/// Bytes in use on the drive a folder is on.
+fn used(at: &str) -> f64 {
+    let Ok(at) = std::ffi::CString::new(at) else { return 0.0 };
+    let mut v: libc::statvfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statvfs(at.as_ptr(), &mut v) } != 0 {
+        return 0.0;
+    }
+    (v.f_blocks - v.f_bfree) as f64 * v.f_frsize as f64
 }
 
 fn feed(s: &install::Step, password: &str) -> Result<()> {
