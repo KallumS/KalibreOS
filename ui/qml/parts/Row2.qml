@@ -21,7 +21,7 @@ Rectangle {
     Accessible.description: under + " " + side
     Accessible.selected: on
     Keys.onSpacePressed: pressed()
-    Keys.onReturnPressed: twice()
+    Keys.onReturnPressed: { pressed(); twice() } // as a double-click does
     Icon { id: sign; visible: me.icon; name: me.icon; size: Look.px(18); color: me.on ? Look.text : Look.textDim; x: Look.px(10); anchors.verticalCenter: parent.verticalCenter }
     Column {
         anchors { left: parent.left; leftMargin: Look.px(me.icon ? 38 : 12); right: right.left; rightMargin: Look.px(10); verticalCenter: parent.verticalCenter }

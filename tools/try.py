@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Starts an image in a virtual computer, and drives it.
 
-  try.py start IMAGE FOLDER [--more 24G]   starts it; FOLDER keeps its disk, log and socket
+  try.py start IMAGE FOLDER                starts it; FOLDER keeps its disk, log and socket
+  try.py start IMAGE FOLDER --drive        with an empty 24 GB drive in it too, to install on
+  try.py start - FOLDER                    from that drive, with the stick taken out
   try.py picture FOLDER OUT.png            what's on its screen
   try.py wait FOLDER [SECONDS]             until the bar is up; fails if it isn't in time
   try.py key FOLDER ctrl-alt-f2            presses keys
@@ -45,11 +47,13 @@ def wait(folder, seconds=600):
         time.sleep(3)
     sys.exit("The desk never came up.")
 
-def start(image, folder, more="24G"):
+def start(image, folder, drive=""):
     os.makedirs(folder, exist_ok=True)
-    disk = f"{folder}/disk.qcow2"
-    if not os.path.exists(disk):
-        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-b", os.path.realpath(image), "-F", "raw", disk, more], check=True)
+    disk, inside = f"{folder}/disk.qcow2", f"{folder}/drive.qcow2"
+    if drive and not os.path.exists(inside):
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", inside, "24G"], check=True)
+    if image != "-" and not os.path.exists(disk):
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-b", os.path.realpath(image), "-F", "raw", disk, "24G"], check=True)
     qemu = os.path.dirname(os.path.dirname(os.path.realpath(subprocess.check_output(["sh", "-c", "command -v qemu-system-x86_64"], text=True).strip())))
     code = f"{qemu}/share/qemu/edk2-x86_64-code.fd"
     if not os.path.exists(f"{folder}/vars.fd"):
@@ -58,14 +62,16 @@ def start(image, folder, more="24G"):
     subprocess.Popen(["qemu-system-x86_64", "-machine", "q35", "-m", "4096", "-smp", "4",
         *(["-accel", "kvm", "-cpu", "host"] if kvm else ["-accel", "tcg,thread=multi,tb-size=1024", "-cpu", "max"]),
         "-drive", f"if=pflash,format=raw,readonly=on,file={code}", "-drive", f"if=pflash,format=raw,file={folder}/vars.fd",
-        "-drive", f"if=none,id=stick,format=qcow2,file={disk}", "-device", "qemu-xhci", "-device", "usb-storage,drive=stick,bootindex=1",
+        "-device", "qemu-xhci",
+        *(["-drive", f"if=none,id=stick,format=qcow2,file={disk}", "-device", "usb-storage,drive=stick,bootindex=1"] if image != "-" else []),
+        *(["-drive", f"if=none,id=inside,format=qcow2,file={inside}", "-device", "nvme,serial=inside,drive=inside,bootindex=2"] if drive or image == "-" else []),
         "-device", "usb-tablet", "-device", "usb-kbd", "-device", "virtio-vga,xres=1280,yres=800", "-display", "none",
         "-device", "intel-hda", "-device", "hda-duplex,audiodev=a", "-audiodev", "none,id=a",
         "-nic", "user,model=virtio-net-pci", "-serial", f"file:{folder}/serial.log", "-qmp", f"unix:{folder}/qmp,server,nowait",
         "-pidfile", f"{folder}/pid"], stdout=open(f"{folder}/qemu.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
 
 def main(what, *a):
-    if what == "start": start(a[0], a[1], *(a[3:4] if "--more" in a else []))
+    if what == "start": start(a[0], a[1], "--drive" in a)
     elif what == "picture":
         ask(a[0], "screendump", filename=os.path.abspath(a[1]), format="png"); time.sleep(0.5)
     elif what == "wait": wait(*a)
