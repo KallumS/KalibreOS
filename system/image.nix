@@ -15,6 +15,23 @@ let
 in
 {
   imports = [ (modulesPath + "/image/repart.nix") ];
+  # A few pieces of the system are only links to others. Copied one at a time
+  # they'd arrive as what they link to, and installing, which checks every
+  # piece, would stop at them. So they're put in a folder and copied as that.
+  system.build.image = lib.mkForce (config.image.repart.image.overrideAttrs {
+    postPatch = ''
+      mkdir -p links
+      for f in $finalRepartDefinitions/*.conf; do
+        while read -r p; do
+          [ -L "$p" ] || continue
+          cp -P "$p" links/
+          sed -i "\\|^CopyFiles=$p\$|d" "$f"
+        done < <(sed -n 's|^CopyFiles=\(/nix/store/[^:/]*\)$|\1|p' "$f")
+        if grep -q '^CopyFiles=/nix/store/[^:/]*$' "$f"; then echo "CopyFiles=$PWD/links:/nix/store" >> "$f"; fi
+      done
+      ls -l links
+    '';
+  });
   image.repart = {
     enable = true;
     name = "kalibreos";

@@ -56,7 +56,9 @@ pub fn plan(disk: &str, system: &str, tpm: bool) -> Vec<Step> {
     step("Making room", "mount", &["-o", "compress=zstd:1,noatime", "/dev/mapper/kalibre-new", AT], false, false);
     step("Making room", "mkdir", &["-p", &format!("{AT}/boot")], false, false);
     step("Making room", "mount", &["-o", "umask=0077", &esp, &format!("{AT}/boot")], false, false);
-    step("Copying KalibreOS", "nixos-install", &["--root", AT, "--system", system, "--no-root-passwd", "--no-channel-copy"], false, false);
+    // From this system alone: no network is asked, or needed.
+    step("Copying KalibreOS", "nix", &["copy", "--offline", "--no-check-sigs", "--to", AT, system], false, false);
+    step("Making it start by itself", "nixos-install", &["--root", AT, "--system", system, "--no-root-passwd", "--no-channel-copy"], false, false);
     step("Finishing", "sync", &[], false, false);
     steps
 }
@@ -128,6 +130,14 @@ mod tests {
             {"path": "/dev/nvme0n1", "type": "disk", "size": 25_769_803_776u64, "ro": false, "mountpoints": [null]}]});
         assert_eq!(drives(&flat), Vec::<Value>::new());
         assert!(LSBLK.contains(&"--tree=PATH"));
+    }
+
+    #[test]
+    fn everything_is_copied_before_its_made_to_start() {
+        let p = plan("/dev/sdb", "/nix/store/x", false);
+        let at = |program| p.iter().position(|s| s.program == program).unwrap();
+        assert!(at("nix") < at("nixos-install"));
+        assert!(p[at("nix")].args.contains(&"--offline".to_string()));
     }
 
     #[test]

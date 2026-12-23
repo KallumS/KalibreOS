@@ -79,6 +79,8 @@ jobs:
           nix build path:.#image -o image-made
           nix path-info -Sh ./system-made
           ls -lh image-made/
+      - name: Every piece is what it should be
+        run: sudo env "PATH=$PATH" tools/check-image.sh image-made/*.raw
       - name: It starts
         run: |
           sudo chmod 666 /dev/kvm

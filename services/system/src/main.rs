@@ -139,7 +139,7 @@ impl System {
         let system = std::fs::canonicalize("/run/current-system")?;
         let steps = install::plan(disk, &system.to_string_lossy(), Path::new("/dev/tpmrm0").exists());
         let mut chip = false;
-        let copying = steps.iter().position(|s| s.program == "nixos-install").unwrap_or(steps.len());
+        let copying = steps.iter().position(|s| s.program == "nix").unwrap_or(steps.len());
         let done = steps.iter().enumerate().try_for_each(|(i, s)| {
             // Copying is nearly all of the time, so it's nearly all of the bar:
             // how full the new drive is, against this one.
@@ -202,6 +202,7 @@ fn feed(s: &install::Step, password: &str) -> Result<()> {
         return Ok(());
     }
     let why = String::from_utf8_lossy(&out.stderr);
+    eprintln!("kos-system: {} said:\n{}", s.program, why.trim());
     Err(Fault(format!("{}.", why.trim().lines().last().unwrap_or("no reason given").trim_end_matches('.'))))
 }
 
