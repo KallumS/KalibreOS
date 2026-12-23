@@ -22,7 +22,7 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 |---|---|---|
 | Every app sandboxed | Done | Flathub's and containers have their own walls. Windows and other X11 apps could watch each other (0007). |
 | Explicit permissions | Done | Files, microphone, camera, network. |
-| No recording without permission | Done | 13 checks at every build, attacks among them. |
+| No recording without permission | Done | Checked by attacking it at every build. |
 | Verified updates | Done | Signed, checked, older builds refused. **Needs your key**: see below. |
 | Automatic going back | Made | Three tries, then the build before. |
 | Hardware-backed encryption | Made | On an installed drive: LUKS2 and the TPM. A stick isn't encrypted. |

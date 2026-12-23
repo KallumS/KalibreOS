@@ -173,7 +173,7 @@ Rectangle {
                         title: modelData.name
                         under: modelData.about
                         side: modelData.running ? "Running" : ({ web: "Web", windows: "Windows", linux: "Linux", flatpak: "Linux", container: "Container" })[modelData.kind] || ""
-                        icon: "app"
+                        icon: modelData.icon || "app"
                         onPressed: me.desk.openApp(modelData)
                     }
                 }

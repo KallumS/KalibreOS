@@ -143,7 +143,7 @@ Window {
         delegate: Item1 {
             required property var modelData
             label: modelData.name
-            icon: modelData.kind === "web" ? "film" : modelData.kind === "container" ? "text" : "app"
+            icon: modelData.icon || (modelData.kind === "web" ? "globe" : modelData.kind === "plugin" ? "plug" : "app")
             picture: modelData.picture || ""
             running: modelData.running
             onPressed: bar.openApp(modelData)

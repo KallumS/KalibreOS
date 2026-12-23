@@ -19,6 +19,11 @@ use std::time::Duration;
 use tools::{Gave, Needs, TOOLS};
 
 const PORT: u16 = 47200;
+
+/// Another port only while being tested (tools/test-ai.py).
+fn port() -> u16 {
+    std::env::var("KOS_AI_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(PORT)
+}
 const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 struct State {
@@ -66,7 +71,7 @@ impl Mcp {
     fn view(&self) -> Value {
         let s = self.state.lock().unwrap();
         json!({"on": s.on, "ask": s.ask, "agent": s.agent, "doing": s.doing, "used": s.used,
-               "address": format!("http://127.0.0.1:{PORT}/mcp"), "key": s.key})
+               "address": format!("http://127.0.0.1:{}/mcp", port()), "key": s.key})
     }
 
     fn tell(&self) {
@@ -150,13 +155,15 @@ impl Mcp {
         if !ask {
             return Ok(());
         }
-        let detail = ["path", "from", "to", "id", "keys", "text", "size", "x", "y"]
+        let detail = ["path", "from", "to", "id", "keys", "size", "x", "y"]
             .iter()
             .filter_map(|k| args.get(*k).map(|v| v.as_str().map(String::from).unwrap_or_else(|| v.to_string())))
             .collect::<Vec<_>>()
             .join(", ");
         let q = json!({"app": "ai", "name": agent, "permission": format!("control:{name}"), "reason": tool.asks,
-                       "detail": detail.chars().take(300).collect::<String>(), "once_only": true});
+                       "detail": detail.chars().take(300).collect::<String>(),
+                       // Shown, but never written down: it could be a password.
+                       "words": args["text"].as_str().map(|t| t.chars().take(300).collect::<String>()), "once_only": true});
         if call("permit", "ask", q)?["answer"] != json!("allow") {
             return Err("The person said no.".into());
         }
@@ -263,8 +270,8 @@ fn answer(m: &Mcp, q: &Request) -> (u16, Option<Value>) {
 }
 
 fn http(m: Arc<Mcp>) {
-    let Ok(l) = TcpListener::bind(("127.0.0.1", PORT)) else {
-        eprintln!("kos-mcp: port {PORT} is taken; only --stdio will work");
+    let Ok(l) = TcpListener::bind(("127.0.0.1", port())) else {
+        eprintln!("kos-mcp: port {} is taken; only --stdio will work", port());
         return;
     };
     for s in l.incoming().flatten() {

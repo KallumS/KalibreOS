@@ -26,7 +26,8 @@ const ETC: [&str; 9] = [
 ];
 const NETWORK: [&str; 3] = ["/etc/resolv.conf", "/etc/hosts", "/etc/nsswitch.conf"];
 /// What an app is told of the person's settings.
-const TOLD: [&str; 6] = ["PATH", "LANG", "LC_ALL", "TZ", "XDG_DATA_DIRS", "XCURSOR_SIZE"];
+/// (LD_LIBRARY_PATH is only where PipeWire's own JACK is: see services.nix.)
+const TOLD: [&str; 7] = ["PATH", "LD_LIBRARY_PATH", "LANG", "LC_ALL", "TZ", "XDG_DATA_DIRS", "XCURSOR_SIZE"];
 
 /// bubblewrap's words for this app, with these permissions, opening these files.
 pub fn walls(app: &App, allowed: &BTreeSet<String>, files: &[PathBuf], at: &Place, env: &dyn Fn(&str) -> Option<String>) -> Vec<String> {

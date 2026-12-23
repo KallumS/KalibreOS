@@ -25,6 +25,7 @@ in
     pkgs.chromium
     pkgs.carla # plug-ins on their own
     pkgs.mpv
+    pkgs.gnome-text-editor
     pkgs.foot
     # every popular kind of sound, film and picture
     pkgs.ffmpeg-headless

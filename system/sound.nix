@@ -19,7 +19,6 @@ in
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
-    jack.enable = true;
     configPackages = [ doors ];
     extraConfig.pipewire."10-kalibre" = {
       "context.properties" = {

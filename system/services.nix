@@ -74,6 +74,11 @@ in
       };
       kos-apps = person "kos-apps" "Opens apps, each behind its walls" {
         path = [ "/run/current-system/sw" ];
+        environment = {
+          LD_LIBRARY_PATH = "${pkgs.pipewire.jack}/lib"; # JACK apps find PipeWire, not a JACK of their own
+          XDG_DATA_DIRS = "/run/current-system/sw/share";
+          LANG = config.i18n.defaultLocale;
+        };
         # An app may have quick sound threads, but below the engine's; and one
         # that spins in them for a fifth of a second is stopped.
         serviceConfig = { LimitRTPRIO = 79; LimitRTTIME = 200000; Slice = "app.slice"; };

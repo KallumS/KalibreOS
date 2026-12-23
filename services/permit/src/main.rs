@@ -82,7 +82,7 @@ impl Permit {
         s.next += 1;
         let id = s.next;
         let about = json!({"id": id, "app": app, "name": p["name"], "permission": permission,
-                           "reason": p["reason"], "detail": p["detail"], "once_only": p["once_only"]});
+                           "reason": p["reason"], "detail": p["detail"], "words": p["words"], "once_only": p["once_only"]});
         s.asking.push(Question { id, about: about.clone(), answer: None });
         self.hub.tell("asking", about);
         let (mut s, _) = self

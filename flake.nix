@@ -8,11 +8,10 @@
       # CI gives each build its number and says where updates are (tools/build.sh).
       said = if builtins.pathExists ./build.json then builtins.fromJSON (builtins.readFile ./build.json) else { };
       make = more: nixpkgs.lib.nixosSystem {
-        inherit system;
         modules = [
           ./system
           ./system/image.nix
-          { nixpkgs.overlays = [ self.overlays.default ]; kalibre.build = said; }
+          { nixpkgs.hostPlatform = system; nixpkgs.overlays = [ self.overlays.default ]; kalibre.build = said; }
         ] ++ more;
       };
     in
@@ -21,8 +20,17 @@
       nixosModules.default = ./system;
       nixosConfigurations = {
         kalibreos = make [ ];
-        # Tries the desk in a virtual computer without building the kernel.
-        try = make [ ({ lib, pkgs, ... }: { boot.kernelPackages = pkgs.linuxPackages; }) ];
+        # For trying in a virtual computer (tools/try.sh): not the slow parts,
+        # and it says what it's doing on a serial line.
+        try = make [
+          ({ lib, pkgs, ... }: {
+            boot.kernelPackages = pkgs.linuxPackages;
+            nixpkgs.overlays = [ (_: _: { kalibre-daw = pkgs.writeShellScriptBin "kalibre" "exec foot"; }) ];
+            boot.kernelParams = [ "console=ttyS0" "systemd.journald.forward_to_console=1" ];
+            boot.consoleLogLevel = lib.mkForce 5;
+            systemd.services.kos-health.environment.KOS_HEALTH_SECS = "900";
+          })
+        ];
       };
       packages.${system} = {
         kernel = (pkgs.callPackage ./system/kernel-package.nix { }).kernel;
@@ -37,7 +45,7 @@
       devShells.${system}.default = pkgs.mkShell {
         inputsFrom = [ self.packages.${system}.ui ];
         packages = with pkgs; [
-          cargo rustc rustfmt clippy bubblewrap ffmpeg-headless imagemagick poppler-utils python3
+          cargo rustc rustfmt clippy sqlite bubblewrap ffmpeg-headless imagemagick poppler-utils python3
           pipewire wireplumber dbus pulseaudio qemu zstd jq openssl
         ];
         FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.inter pkgs.dejavu_fonts ]; };

@@ -28,7 +28,7 @@ Page {
             Row2 {
                 required property var modelData
                 width: parent.width; height: Look.px(50)
-                title: modelData.name; under: me.kinds[modelData.kind] + (modelData.about ? "  ·  " + modelData.about : ""); icon: "app"
+                title: modelData.name; under: me.kinds[modelData.kind] + (modelData.about ? "  ·  " + modelData.about : ""); icon: modelData.icon || "app"
                 Words { visible: me.sure === modelData.id; text: "What it kept goes to the Bin."; dim: true; anchors.verticalCenter: parent.verticalCenter }
                 Press { visible: me.sure === modelData.id; label: "Cancel"; onPressed: me.sure = "" }
                 Press { visible: modelData.added; label: me.sure === modelData.id ? "Remove" : "Remove…"; onPressed: me.sure === modelData.id ? me.ask("apps", "remove", { id: modelData.id }, () => me.settings.say({ said: "Removed “" + modelData.name + "”." })) : me.sure = modelData.id }

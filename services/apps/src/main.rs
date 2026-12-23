@@ -112,24 +112,33 @@ impl Apps {
             *n
         };
         let words = limits(&a, n).into_iter().chain(inside).collect::<Vec<_>>();
-        let mut child = Command::new(&words[0])
-            .args(&words[1..])
-            .stdin(Stdio::null())
-            .spawn()
-            .map_err(|e| Fault(format!("{} couldn’t be started: {e}.", a.name)))?;
-        let pid = child.id();
-        self.running.lock().unwrap().insert(n, Running { app: a.id.clone(), name: a.name.clone(), kind: a.kind, pid });
-        kos_bus::log("app.opened", json!({"app": a.id, "name": a.name, "allowed": allowed, "files": files}));
-        self.hub.tell("opened", json!({"app": a.id, "name": a.name, "run": n}));
+        // Its walls go when the thread that put them up does (--die-with-parent
+        // means the thread, not the program), so the one that waits for it to
+        // end is the one that starts it.
+        let (started, start) = std::sync::mpsc::channel();
+        let (go, gone_on) = std::sync::mpsc::channel::<()>();
         let me = self.clone();
+        let (its_id, its_name) = (a.id.clone(), a.name.clone());
         std::thread::spawn(move || {
+            let mut child = match Command::new(&words[0]).args(&words[1..]).stdin(Stdio::null()).spawn() {
+                Ok(c) => c,
+                Err(e) => return drop(started.send(Err(e))),
+            };
+            let _ = started.send(Ok(child.id()));
+            // Not said to be closed before it's said to be open.
+            let _ = gone_on.recv();
             let ended = child.wait().ok();
             me.running.lock().unwrap().remove(&n);
             // A crash is said; being closed isn't one.
             let crashed = ended.is_some_and(|e| !e.success() && e.code() != Some(143));
-            kos_bus::log(if crashed { "app.crashed" } else { "app.closed" }, json!({"app": a.id, "name": a.name, "code": ended.and_then(|e| e.code())}));
-            me.hub.tell("closed", json!({"app": a.id, "name": a.name, "run": n, "crashed": crashed}));
+            kos_bus::log(if crashed { "app.crashed" } else { "app.closed" }, json!({"app": its_id, "name": its_name, "code": ended.and_then(|e| e.code())}));
+            me.hub.tell("closed", json!({"app": its_id, "name": its_name, "run": n, "crashed": crashed}));
         });
+        let pid = start.recv().map_err(|_| Fault(format!("{} couldn’t be started.", a.name)))?.map_err(|e| Fault(format!("{} couldn’t be started: {e}.", a.name)))?;
+        self.running.lock().unwrap().insert(n, Running { app: a.id.clone(), name: a.name.clone(), kind: a.kind, pid });
+        kos_bus::log("app.opened", json!({"app": a.id, "name": a.name, "allowed": allowed, "files": files}));
+        self.hub.tell("opened", json!({"app": a.id, "name": a.name, "run": n}));
+        drop(go);
         Ok(json!({"run": n}))
     }
 

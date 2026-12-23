@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Starts an image in a virtual computer, and drives it.
+
+  try.py start IMAGE FOLDER [--more 24G]   starts it; FOLDER keeps its disk, log and socket
+  try.py picture FOLDER OUT.png            what's on its screen
+  try.py key FOLDER ctrl-alt-f2            presses keys
+  try.py type FOLDER "words"               types
+  try.py click FOLDER X Y                  clicks (of 1280 by 800)
+  try.py stop FOLDER
+
+Without /dev/kvm every instruction is imitated: a start takes minutes, and
+nothing about speed or sound can be learned from it.
+"""
+import json, os, socket, subprocess, sys, time
+
+def ask(folder, name, **args):
+    s = socket.socket(socket.AF_UNIX); s.connect(f"{folder}/qmp"); f = s.makefile("rw")
+    f.readline()
+    for c in ({"execute": "qmp_capabilities"}, {"execute": name, "arguments": args}):
+        f.write(json.dumps(c) + "\n"); f.flush()
+        while True:
+            r = json.loads(f.readline())
+            if "return" in r or "error" in r: break
+    if "error" in r: sys.exit(r["error"]["desc"])
+
+def keys(folder, combo):
+    ask(folder, "send-key", keys=[{"type": "qcode", "data": k} for k in combo.split("-")])
+
+def start(image, folder, more="24G"):
+    os.makedirs(folder, exist_ok=True)
+    disk = f"{folder}/disk.qcow2"
+    if not os.path.exists(disk):
+        subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-b", os.path.realpath(image), "-F", "raw", disk, more], check=True)
+    qemu = os.path.dirname(os.path.dirname(os.path.realpath(subprocess.check_output(["sh", "-c", "command -v qemu-system-x86_64"], text=True).strip())))
+    code = f"{qemu}/share/qemu/edk2-x86_64-code.fd"
+    if not os.path.exists(f"{folder}/vars.fd"):
+        open(f"{folder}/vars.fd", "wb").write(open(f"{qemu}/share/qemu/edk2-i386-vars.fd", "rb").read())
+    kvm = os.access("/dev/kvm", os.W_OK)
+    subprocess.Popen(["qemu-system-x86_64", "-machine", "q35", "-m", "4096", "-smp", "4",
+        *(["-accel", "kvm", "-cpu", "host"] if kvm else ["-accel", "tcg,thread=multi,tb-size=1024", "-cpu", "max"]),
+        "-drive", f"if=pflash,format=raw,readonly=on,file={code}", "-drive", f"if=pflash,format=raw,file={folder}/vars.fd",
+        "-drive", f"if=none,id=stick,format=qcow2,file={disk}", "-device", "qemu-xhci", "-device", "usb-storage,drive=stick,bootindex=1",
+        "-device", "usb-tablet", "-device", "usb-kbd", "-device", "virtio-vga,xres=1280,yres=800", "-display", "none",
+        "-device", "intel-hda", "-device", "hda-duplex,audiodev=a", "-audiodev", "none,id=a",
+        "-nic", "user,model=virtio-net-pci", "-serial", f"file:{folder}/serial.log", "-qmp", f"unix:{folder}/qmp,server,nowait",
+        "-pidfile", f"{folder}/pid"], stdout=open(f"{folder}/qemu.log", "w"), stderr=subprocess.STDOUT, start_new_session=True)
+
+def main(what, *a):
+    if what == "start": start(a[0], a[1], *(a[3:4] if "--more" in a else []))
+    elif what == "picture":
+        ask(a[0], "screendump", filename=os.path.abspath(a[1]), format="png"); time.sleep(0.5)
+    elif what == "key": keys(a[0], a[1])
+    elif what == "type":
+        named = {" ": "spc", "\n": "ret", "-": "minus", "/": "slash", ".": "dot", ",": "comma", "=": "equal", ";": "semicolon", "'": "apostrophe"}
+        shifted = {"|": "backslash", "_": "minus", ":": "semicolon", ">": "dot", "~": "grave_accent", "&": "7", "*": "8", "$": "4", '"': "apostrophe", "(": "9", ")": "0"}
+        for c in a[1]:
+            keys(a[0], f"shift-{shifted[c]}" if c in shifted else f"shift-{c.lower()}" if c.isupper() else named.get(c, c)); time.sleep(0.15)
+    elif what == "click":
+        x, y = int(a[1]) * 32767 // 1280, int(a[2]) * 32767 // 800
+        at = [{"type": "abs", "data": {"axis": k, "value": v}} for k, v in (("x", x), ("y", y))]
+        ask(a[0], "input-send-event", events=at); time.sleep(0.3)
+        for down in (True, False):
+            ask(a[0], "input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}]); time.sleep(0.2)
+    elif what == "stop": ask(a[0], "quit")
+    else: sys.exit(__doc__)
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3: sys.exit(__doc__)
+    main(*sys.argv[1:])

@@ -1,0 +1,6 @@
+id = "org.kalibre.Player"
+name = "Player"
+exec = ["mpv", "--player-operation-mode=pseudo-gui", "--ao=pipewire", "--save-position-on-quit"]
+about = "Film and sound of every kind."
+icon = "film"
+opens = ["mp4", "mov", "mkv", "webm", "avi", "m4v", "mpg", "mpeg", "ts", "mxf", "wmv", "flv", "wav", "aif", "aiff", "flac", "mp3", "ogg", "opus", "m4a", "aac", "wma", "caf", "png", "jpg", "jpeg", "gif", "webp", "avif", "tif", "tiff", "bmp"]

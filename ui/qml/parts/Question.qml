@@ -45,7 +45,7 @@ Rectangle {
                 Words { text: me.says; bold: true; points: 15; width: parent.width; wrapMode: Text.Wrap }
                 Words {
                     visible: text
-                    text: me.about ? (me.kind === "control" ? (me.about.detail || "") : (me.about.reason || "The app didn’t say why.")) : ""
+                    text: me.about ? (me.kind === "control" ? [me.about.detail, me.about.words ? "“" + me.about.words + "”" : ""].filter(w => w).join("\n") : (me.about.reason || "The app didn’t say why.")) : ""
                     color: Look.textOnRaised; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 5; elide: Text.ElideRight
                 }
             }

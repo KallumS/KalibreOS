@@ -16,6 +16,7 @@ in
 {
   imports = [ (modulesPath + "/image/repart.nix") ];
   image.repart = {
+    enable = true;
     name = "kalibreos";
     sectorSize = 512;
     compression = { enable = false; };

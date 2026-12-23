@@ -1,5 +1,5 @@
 # KalibreOS's services: one program each, so any can be replaced alone.
-{ rustPlatform, lib, bubblewrap }:
+{ rustPlatform, lib, bubblewrap, sqlite }:
 rustPlatform.buildRustPackage {
   pname = "kalibre-services";
   version = "0.1.0";
@@ -9,6 +9,7 @@ rustPlatform.buildRustPackage {
   };
   sourceRoot = "source/services";
   cargoLock.lockFile = ../services/Cargo.lock;
+  buildInputs = [ sqlite ];
   nativeCheckInputs = [ bubblewrap ];
   # Nix builds inside walls of its own, where bubblewrap can't build more:
   # these run in tools/test.sh and on CI instead.

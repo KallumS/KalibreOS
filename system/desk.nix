@@ -11,6 +11,7 @@ let
   '';
   desk = pkgs.writeShellScript "kalibre-desk" ''
     export XDG_CURRENT_DESKTOP=kalibre:wlroots XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM=wayland
+    export WLR_RENDERER_ALLOW_SOFTWARE=1 # a computer whose graphics card has no driver still gets a desk
     export XCURSOR_THEME=Adwaita XCURSOR_SIZE=24 NIXOS_OZONE_WL=1 MOZ_ENABLE_WAYLAND=1
     # A keyboard chosen in Settings is read from the person's own file.
     exec labwc -C ${look}/etc/xdg/labwc

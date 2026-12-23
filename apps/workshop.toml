@@ -1,0 +1,6 @@
+id = "org.kalibre.Workshop"
+name = "Workshop"
+kind = "container"
+exec = ["kos-container", "workshop", "debian"]
+about = "A whole Linux of its own for building software. It sees only its folder in Workshops."
+icon = "list"

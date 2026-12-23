@@ -179,7 +179,9 @@ impl Index {
         }
         for (tag, how) in [("artist", "person"), ("album_artist", "person"), ("composer", "person"), ("author", "person"), ("encoder", "app"), ("software", "app"), ("encoded_by", "app")] {
             if let Some(v) = k.facts["tags"][tag].as_str().map(str::trim).filter(|v| !v.is_empty()) {
-                k.ties.push((how, v.to_string()));
+                if how != "app" || an_app(v) {
+                    k.ties.push((how, v.to_string()));
+                }
             }
         }
         if let Some(p) = tie::project_of(path, &self.home) {
@@ -408,6 +410,15 @@ fn main() -> Result<()> {
     kos_bus::serve("index", index, hub, false)
 }
 
+/// Whether what a file says made it is an app a person would know. Often it's
+/// only the library that packed the bytes.
+fn an_app(said: &str) -> bool {
+    let s = said.to_lowercase();
+    // "Lavf63", "LAME3.100": the name, then its number at once.
+    let packer = |name: &str| s.strip_prefix(name).is_some_and(|r| !r.starts_with(|c: char| c.is_alphabetic()));
+    !["lavf", "lavc", "lame"].into_iter().any(packer) && !["libvorbis", "libflac", "libopus", "libx26"].iter().any(|l| s.contains(l))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -425,6 +436,16 @@ mod tests {
         assert_eq!(day(0), "1970-01-01");
         assert_eq!(day(1_798_070_399), "2026-12-23");
         assert_eq!(day(951_782_400), "2000-02-29");
+    }
+
+    #[test]
+    fn a_library_isnt_an_app() {
+        for l in ["Lavf63.1.102", "Lavc63.1.102 libx264", "LAME3.100", "LAME 64bits version 3.100", "Xiph.Org libVorbis I 20200704", "reference libFLAC 1.4.3", "libopus 1.5"] {
+            assert!(!an_app(l), "{l}");
+        }
+        for a in ["REAPER v7.2", "Logic Pro 11.1", "Kalibre", "Adobe Photoshop 26.0", "Lavender Editor", "Library Studio"] {
+            assert!(an_app(a), "{a}");
+        }
     }
 
     #[test]

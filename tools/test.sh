@@ -4,7 +4,7 @@
 set -u
 cd "$(dirname "$0")/.."
 T=$(mktemp -d)
-(cd services && cargo test 2>&1) > "$T/services" & a=$!
+(cd services && cargo test 2>&1 && cargo build 2>&1 && ../tools/test-ai.py) > "$T/services" 2>&1 & a=$!
 tools/test-sound.sh > "$T/sound" 2>&1 & b=$!
 (cmake -S ui -B "$T/ui-build" -G Ninja > /dev/null && cmake --build "$T/ui-build" > /dev/null && ctest --test-dir "$T/ui-build" --output-on-failure) > "$T/ui" 2>&1 & c=$!
 bad=0
