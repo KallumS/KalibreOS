@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<!-- One window at a time, filling the desk beside the bar. A dialog stays its own size. -->
+<labwc_config>
+  <core><gap>0</gap><decoration>server</decoration><adaptiveSync>fullscreen</adaptiveSync></core>
+  <theme>
+    <cornerRadius>0</cornerRadius>
+    <keepBorder>no</keepBorder>
+    <dropShadows>no</dropShadows>
+    <titlebar><layout>:iconify,close</layout><showTitle>yes</showTitle></titlebar>
+    <font place="ActiveWindow"><name>Inter</name><size>10</size><weight>bold</weight></font>
+    <font place="InactiveWindow"><name>Inter</name><size>10</size></font>
+    <font place="OnScreenDisplay"><name>Inter</name><size>11</size></font>
+  </theme>
+  <placement><policy>center</policy></placement>
+  <focus><followMouse>no</followMouse><raiseOnFocus>yes</raiseOnFocus></focus>
+  <windowRules>
+    <!-- Every window but these, as some never say what type they are (Kalibre's doesn't);
+         so a dialog that doesn't fills the desk too, and can still be closed.
+         Windows apps come at the size they were made for: many can't be any other. -->
+    <windowRule identifier="*">
+      <action name="If"><query identifier="*.exe"/><query type="dialog"/><query type="utility"/><query type="splash"/><else><action name="Maximize"/></else></action>
+    </windowRule>
+  </windowRules>
+  <keyboard>
+    <repeatRate>30</repeatRate><repeatDelay>300</repeatDelay>
+    <keybind key="W-Tab"><action name="NextWindow"/></keybind>
+    <keybind key="A-Tab"><action name="NextWindow"/></keybind>
+    <keybind key="W-S-Tab"><action name="PreviousWindow"/></keybind>
+    <keybind key="W-q"><action name="Close"/></keybind>
+    <keybind key="A-F4"><action name="Close"/></keybind>
+    <keybind key="W-f"><action name="ToggleMaximize"/></keybind>
+    <keybind key="W-l"><action name="Execute" command="kos-lock"/></keybind>
+    <keybind key="W-e"><action name="Execute" command="kos-ui explorer"/></keybind>
+    <keybind key="W-comma"><action name="Execute" command="kos-ui settings"/></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"/></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"/></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"/></keybind>
+    <keybind key="XF86AudioMicMute"><action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"/></keybind>
+    <keybind key="XF86MonBrightnessUp"><action name="Execute" command="brightnessctl set 5%+"/></keybind>
+    <keybind key="XF86MonBrightnessDown"><action name="Execute" command="brightnessctl set 5%-"/></keybind>
+    <keybind key="Print"><action name="Execute" command="sh -c 'grim &quot;$HOME/Pictures/Screen $(date +%Y-%m-%d\ %H.%M.%S).png&quot;'"/></keybind>
+  </keyboard>
+  <mouse>
+    <context name="Titlebar"><mousebind button="Left" action="DoubleClick"><action name="ToggleMaximize"/></mousebind></context>
+    <context name="Title"><mousebind button="Left" action="Drag"><action name="Move"/></mousebind></context>
+    <context name="Client"><mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind></context>
+    <context name="Close"><mousebind button="Left" action="Click"><action name="Close"/></mousebind></context>
+    <context name="Iconify"><mousebind button="Left" action="Click"><action name="Iconify"/></mousebind></context>
+  </mouse>
+  <libinput><device category="touchpad"><naturalScroll>yes</naturalScroll><tap>yes</tap></device></libinput>
+</labwc_config>

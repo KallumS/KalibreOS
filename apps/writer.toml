@@ -1,0 +1,10 @@
+id = "org.kalibre.Writer"
+name = "Text Editor"
+exec = ["gnome-text-editor", "--standalone"]
+about = "Lyrics, notes and anything else that’s only words."
+icon = "text"
+opens = ["txt", "md", "lrc", "csv", "json", "toml", "xml", "lua", "jsfx"]
+
+[wants.files]
+Documents = "To open and save your writing."
+Music = "Lyrics are often kept with their song."

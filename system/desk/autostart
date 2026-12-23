@@ -1,0 +1,5 @@
+# The desk is up: lock it if it has a lock, then start what lives on it.
+kos-lock
+systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE QT_QPA_PLATFORM XCURSOR_THEME XCURSOR_SIZE NIXOS_OZONE_WL
+dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP
+systemctl --user start kalibre-desk.target

@@ -1,0 +1,132 @@
+# Builds and checks KalibreOS. Every push: the checks, and the image as an
+# artifact. A tag build-N: Build N, as a release, with the update for computers
+# that have it.
+name: Build
+on:
+  push:
+    paths-ignore: ['docs/**', '*.md']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: false   # the kernel takes over an hour: never thrown away half made
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: Let walls be built inside walls
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      # What system/sound.nix lets the person's programs do. Without the locked
+      # memory, WineASIO can't start its sound thread, and falls over.
+      - run: |
+          sudo prlimit --pid $$ --memlock=unlimited:unlimited --rtprio=95:95
+          nix develop -c tools/test.sh
+      - name: The whole system can be made
+        run: nix eval --raw .#nixosConfigurations.kalibreos.config.system.build.toplevel.drvPath
+
+  # The kernel and Kalibre take over an hour: made once, and kept until what
+  # they're made from changes.
+  slow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: slow
+        with:
+          path: ~/slow
+          key: slow-${{ hashFiles('system/kernel-package.nix', 'system/*.patch', 'packages/kalibre.nix', 'flake.lock') }}
+          restore-keys: slow-   # the last ones: what hasn't changed isn't made again
+      - uses: cachix/install-nix-action@v31
+        if: steps.slow.outputs.cache-hit != 'true'
+      - name: The kernel, and Kalibre
+        if: steps.slow.outputs.cache-hit != 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          for p in kernel kernel.modules kernel.dev kalibre; do
+            [ ! -d ~/slow ] || nix copy --no-check-sigs --from "file://$HOME/slow" "$(nix eval --raw "path:.#$p.outPath")" || echo "$p has changed."
+          done
+          rm -rf ~/slow
+          nix build path:.#kernel path:.#kernel.modules path:.#kernel.dev path:.#kalibre --no-link --print-out-paths > /tmp/paths
+          nix copy --to "file://$HOME/slow?compression=zstd" $(cat /tmp/paths)
+          du -sh ~/slow
+
+  image:
+    needs: slow
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Let the image be made without being root
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/share/swift /usr/local/.ghcup
+          sudo docker image prune -af > /dev/null
+          df -h /
+      - uses: cachix/install-nix-action@v31
+      - name: This build
+        run: |
+          n=${{ github.run_number }}
+          case "$GITHUB_REF" in refs/tags/build-*) n=${GITHUB_REF#refs/tags/build-};; esac
+          echo "N=$n" >> "$GITHUB_ENV"
+          jq -n --argjson build "$n" --arg revision "$GITHUB_SHA" --arg updates "https://github.com/$GITHUB_REPOSITORY/releases/latest/download" \
+            --arg key "$(cat system/updates.pub 2>/dev/null || true)" '{build: $build, revision: $revision, updates: $updates, key: $key}' > build.json
+          cat build.json
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/slow
+          key: slow-${{ hashFiles('system/kernel-package.nix', 'system/*.patch', 'packages/kalibre.nix', 'flake.lock') }}
+          fail-on-cache-miss: true
+      - name: The kernel, and Kalibre
+        run: | # by name: with --all, Nix doesn't know what they're called, or what order they go in
+          for p in kernel kernel.modules kernel.dev kalibre; do
+            nix copy --no-check-sigs --from "file://$HOME/slow" "$(nix eval --raw "path:.#$p.outPath")"
+          done
+      - name: The image
+        run: |
+          nix build path:.#system -o system-made
+          nix build path:.#image -o image-made
+          nix path-info -Sh ./system-made
+          ls -lh image-made/
+      - name: Every piece is what it should be
+        run: sudo env "PATH=$PATH" tools/check-image.sh image-made/*.raw
+      - name: It starts
+        run: |
+          sudo chmod 666 /dev/kvm
+          nix build --inputs-from . nixpkgs#qemu --no-link
+          PATH=$(nix eval --inputs-from . --raw nixpkgs#qemu.outPath)/bin:$PATH
+          tools/try.py start image-made/*.raw vm
+          tools/try.py wait vm 300 || { tools/try.py picture vm desk.png; exit 1; }
+          sleep 5; tools/try.py picture vm desk.png; tools/try.py stop vm; sleep 2; rm -rf vm
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: desk, path: desk.png, if-no-files-found: ignore }
+      - name: What goes out
+        env:
+          KOS_SIGNING_KEY: ${{ secrets.KOS_SIGNING_KEY }}
+        run: |
+          nix shell nixpkgs#zstd nixpkgs#jq nixpkgs#openssl -c tools/release.sh system-made "$(ls image-made/*.raw)" out "$N" "Build $N"
+          ls -lh out
+          # Proved the way a computer will, before anyone can get it.
+          if [ -e out/release.json ]; then $(nix build path:.#services --no-link --print-out-paths)/bin/kos-system prove out "$(cat system/updates.pub)"; fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/build-') }}
+        with:
+          name: KalibreOS-${{ env.N }}
+          path: out/KalibreOS-*
+          compression-level: 0
+          retention-days: 14
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/build-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Its links are the repository's: a release's page isn't there.
+          at="$GITHUB_REPOSITORY/$GITHUB_SHA/docs"
+          sed -e "s#(pictures/#(https://raw.githubusercontent.com/$at/pictures/#g" -e "s#\"pictures/#\"https://raw.githubusercontent.com/$at/pictures/#g" \
+            -e "s#(USER-GUIDE.md#(https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docs/USER-GUIDE.md#g" docs/INSTALL.md > notes.md
+          gh release create "build-$N" out/* --title "Build $N" --notes-file notes.md

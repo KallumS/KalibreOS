@@ -1,0 +1,15 @@
+id = "org.kalibre.Browser"
+name = "Browser"
+exec = ["chromium", "--ozone-platform-hint=auto", "--no-first-run", "--no-default-browser-check"]
+about = "The web."
+icon = "globe"
+opens = ["html", "htm"]
+in_bar = true
+
+[wants]
+network = "To open web pages."
+microphone = "For calls and recording on web pages."
+camera = "For calls on web pages."
+
+[wants.files]
+Downloads = "What you download is put there."

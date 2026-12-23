@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# A Windows app, behind its walls: kos-wine PROGRAM [FILES]
+# Each has a Windows of its own. Its ASIO is ours: WineASIO, onto PipeWire.
+set -u
+program=$1; shift
+export WINEPREFIX=${WINEPREFIX:-$HOME/.wine} WINEDLLOVERRIDES="mscoree,mshtml=;winemenubuilder.exe=d"
+if [ ! -e "$WINEPREFIX/kalibre-ready" ]; then (
+  export DISPLAY= WAYLAND_DISPLAY=/nowhere # no window of its own: the bar says what's happening (kos-apps tells it)
+  wineboot --init
+  # Twice: Wine finds it as wineasio, and it registers itself as wineasio64.
+  for f in wineasio wineasio64; do install -m644 "$KOS_WINEASIO/lib/wine/x86_64-windows/wineasio.dll" "$WINEPREFIX/drive_c/windows/system32/$f.dll"; done
+  WINEDLLPATH="$KOS_WINEASIO/lib/wine" wine regsvr32 /s wineasio.dll || echo "kos-wine: ASIO wasn’t registered" >&2
+  wineserver --wait # a program started while Windows shuts down has no desktop to open on
+  touch "$WINEPREFIX/kalibre-ready"
+) fi
+export WINEDLLPATH="$KOS_WINEASIO/lib/wine"
+menu() { find "$WINEPREFIX/drive_c" -path '*Start Menu*' -name '*.lnk' ! -iname '*uninst*' -newer "$WINEPREFIX/kalibre-ready" -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -1 | cut -d' ' -f2-; }
+
+# Once an installer has put a program in, that's what the app opens.
+if [ -s "$WINEPREFIX/kalibre-opens" ]; then exec wine start /wait /unix "$(cat "$WINEPREFIX/kalibre-opens")" "$@"; fi
+before=$(menu)
+case ${program,,} in
+  *.msi) wine msiexec /i "$(winepath -w "$program")" ;;
+  *) (cd "$(dirname "$program")" 2>/dev/null; wine "$program" "$@") ;;
+esac
+code=$?
+wineserver --wait
+after=$(menu)
+[ -n "$after" ] && [ "$after" != "$before" ] && printf %s "$after" > "$WINEPREFIX/kalibre-opens"
+exit $code

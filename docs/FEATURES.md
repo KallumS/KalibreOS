@@ -1,0 +1,79 @@
+# What's done, and what isn't
+
+**Done**: made, and checked by a test or by using it. **Made**: written and put in the system, but not yet tried on a real computer. **Partly**: some of it. **Not**: none of it. **Tried**: done from end to end in a virtual computer, not yet a real one.
+
+KalibreOS has been built and tried on machines with no sound card, no graphics card and no thumb stick. **Nothing here has been measured on real hardware yet**, latency included.
+
+## Sound
+
+| Asked for | | |
+|---|---|---|
+| System-wide low-latency engine | Made | PipeWire from 64 samples (1.3 ms at 48 kHz), automatic. What your interface manages has to be tried. |
+| ASIO's equal | Done | One graph for all; an interface's channels straight through. A Windows app is made to play by ASIO at every build, at the engine's own 64 samples. 64-bit apps only. |
+| Sample-accurate sound between apps | Done | Connections, remembered and made again. |
+| Universal MIDI, MIDI 2.0 | Made | In the kernel, the sequencer and PipeWire. Few apps speak it yet. |
+| Plug-ins in Kalibre | Done | One made for another Linux is found, loads and draws itself. |
+| System-wide plug-ins | Partly | VST3, LV2 and VST2 open on their own. CLAP in Kalibre only. Windows plug-ins by yabridge, set up by hand. |
+| Shared resources, devices looked after | Done | |
+| Deterministic scheduling | Made | A real-time kernel (PREEMPT_RT), and sound's interrupts and threads first (0004). |
+
+## Safety
+
+| Asked for | | |
+|---|---|---|
+| Every app sandboxed | Done | Flathub's and containers have their own walls. Windows and other X11 apps could watch each other (0007). |
+| Explicit permissions | Done | Files, microphone, camera, network. |
+| No recording without permission | Done | Checked by attacking it at every build. |
+| Verified updates | Done | Signed, checked, older builds refused. **Needs your key**: see below. |
+| Automatic going back | Tried | A broken update was tried three times, then the build before came back by itself. |
+| Hardware-backed encryption | Tried | On an installed drive: LUKS2 and the TPM. A stick isn't encrypted. Without a TPM, the password is asked for at start-up as well as at the lock screen. |
+| Reproducible configurations | Done | |
+| Activity auditing | Partly | Apps, permissions, sound, the AI and the system. Not each file an app opens. |
+| Secure Boot | Not | Has to be off. |
+
+## Shape
+
+| Asked for | | |
+|---|---|---|
+| Microkernel | **Not** | Linux, with the idea kept above it (0002). |
+| Services isolated from one another | Done | |
+| Drivers isolated from one another | **Not** | They're in Linux's kernel (0002). |
+| Every part replaceable | Made | 0009. |
+| Same on every maker's hardware | Made | Intel, AMD and Nvidia PCs. Not Macs. |
+| Apps can't destabilise the system | Done | Walls, and caps on memory, processes and sound threads. |
+
+## Files
+
+| Asked for | | |
+|---|---|---|
+| Folders | Done | |
+| Kinds (a drum loop, an invoice) | Done | Music and paperwork, in English. |
+| Connections (projects, people, apps, dates, what uses what) | Done | |
+| Viewing without opening | Done | Sound, film, pictures, PDF, MIDI, text, Kalibre songs. Not Word or Excel files. |
+| Opening `.zip` files | **Not** | Workshop can. |
+
+## Apps
+
+| | | |
+|---|---|---|
+| Native, Linux (AppImage), web | Made | |
+| Windows | Tried | Wine. Many apps work; copy-protected ones often don't. One that needs other files beside its `.exe`, with no installer, won't find them. |
+| Flathub | Done | Each app is proved to be Flathub's before it's let in. |
+| Containers to build software in | Tried | Each sees only its own folder in Workshops. |
+| Kalibre | Done | Comes with it. MIDI files are opened from inside Kalibre, not from the Explorer. |
+
+## The desk
+
+| | | |
+|---|---|---|
+| Bar on the left, Explorer, Settings | Done | |
+| House style, HIG Foundations | Done | 11 themes, four text sizes, every word at 7:1. |
+| MCP in the bar | Done | Tools, the screen, the mouse and the keyboard. [AGENTS.md](AGENTS.md) |
+| Screen reader | Partly | Everything has a name and a role; no reader comes with it yet. |
+| More than one screen | Partly | The bar is on one. No page to arrange them. |
+| Themes | Partly | The titles on windows stay house grey in every theme. |
+| Screen brightness, volume keys | Made | |
+
+## Yours to do
+
+- **The key for updates.** Run `tools/new-signing-key.sh` once and follow what it says. Until then builds are made, but computers can't update to them.
