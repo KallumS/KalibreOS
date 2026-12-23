@@ -253,6 +253,27 @@ mod tests {
         assert!(dark(None) && dark(Some(serde_json::json!({ "theme": 0 }))) && !dark(Some(serde_json::json!({ "theme": 4 }))));
     }
 
+    /// Programs on X11 can see each other's windows and keys: the door to it is only for those
+    /// that can't draw a window without.
+    #[test]
+    fn only_an_app_that_needs_x11_gets_it() {
+        let mut at = place("x11");
+        at.display = ":0".into();
+        let has = |a: &App| walls(a, &BTreeSet::new(), &[], &at, &|_| None).join(" ").contains("X11");
+        let of = |kind: Kind| App { kind, ..app("x") };
+        assert!(!has(&of(Kind::Native)) && !has(&App { exec: vec!["https://example.com".into()], ..of(Kind::Web) }));
+        assert!(has(&of(Kind::Windows)) && has(&of(Kind::Linux)) && has(&of(Kind::Plugin)));
+        for (file, needs) in [
+            (include_str!("../../../apps/kalibre.toml"), true),
+            (include_str!("../../../apps/browser.toml"), false),
+            (include_str!("../../../apps/player.toml"), false),
+            (include_str!("../../../apps/writer.toml"), false),
+        ] {
+            let a: App = toml::from_str(file).unwrap();
+            assert_eq!(has(&a), needs, "{}", a.name);
+        }
+    }
+
     #[test]
     fn the_microphone_is_another_socket() {
         let at = place("mic");
