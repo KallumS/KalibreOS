@@ -30,6 +30,13 @@ Page {
     Field { id: pw; width: Look.px(320); hint: "Password, 8 characters or more"; secret: true }
     Field { id: again; width: Look.px(320); hint: "The password again"; secret: true }
     Hint { text: "The password unlocks the drive and the screen. If this computer has a security chip, the chip unlocks the drive when nothing’s been tampered with. There’s no way in without one or the other: keep the password somewhere safe." }
+    // Why it can't be pressed yet.
+    Hint {
+        visible: text !== "" && !me.sure && !me.progress && !me.done
+        text: pw.text.length > 0 && pw.text.length < 8 && !pw.input.activeFocus ? "The password is too short. Use 8 characters or more."
+            : again.text.length >= pw.text.length && again.text !== "" && again.text !== pw.text ? "The two passwords aren’t the same. Type them again."
+            : pw.text.length >= 8 && again.text === pw.text ? (me.drive === "" ? "Choose a drive to go on." : name.text === "" ? "Type your name to go on." : "") : ""
+    }
     Press {
         visible: !me.sure && !me.progress && !me.done
         label: "Install…"; enabled: me.drive !== "" && name.text !== "" && pw.text.length >= 8 && pw.text === again.text
