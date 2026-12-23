@@ -61,17 +61,22 @@ pub fn plan(disk: &str, system: &str, tpm: bool) -> Vec<Step> {
     steps
 }
 
-/// Drives KalibreOS could go on. The one it's running from isn't offered.
+/// How the drives are asked for: as a tree, so each says what's on it.
+pub const LSBLK: [&str; 5] = ["--json", "--bytes", "--tree=PATH", "--output", "PATH,TYPE,SIZE,RO,RM,TRAN,MODEL,LABEL,MOUNTPOINTS"];
+
+/// Drives KalibreOS could go on. The one it's running from isn't offered; if
+/// it can't be told which that is, none are.
 pub fn drives(lsblk: &Value) -> Vec<Value> {
     fn in_use(d: &Value) -> bool {
         let here = |m: &Value| m.as_str().is_some_and(|m| m == "/" || m == "/boot" || m == "/nix/store");
         here(&d["mountpoint"]) || d["mountpoints"].as_array().is_some_and(|m| m.iter().any(here)) || d["children"].as_array().is_some_and(|c| c.iter().any(in_use))
     }
-    lsblk["blockdevices"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|d| d["type"] == "disk" && d["ro"] != json!(true) && d["size"].as_u64().unwrap_or(0) >= 16_000_000_000 && !in_use(d))
+    let all = lsblk["blockdevices"].as_array().cloned().unwrap_or_default();
+    if !all.iter().any(|d| d["type"] == "disk" && in_use(d)) {
+        return vec![];
+    }
+    all.iter()
+        .filter(|d| d["type"] == "disk" && !d["path"].as_str().unwrap_or("").starts_with("/dev/zram") && d["ro"] != json!(true) && d["size"].as_u64().unwrap_or(0) >= 16_000_000_000 && !in_use(d))
         .map(|d| {
             let model = d["model"].as_str().unwrap_or("").trim();
             json!({"path": d["path"], "name": if model.is_empty() { "Drive" } else { model }, "size": d["size"], "removable": d["rm"], "bus": d["tran"],
@@ -114,6 +119,15 @@ mod tests {
         assert!(check("/dev/nvme0n1", "long enough", "Kallum", &d).is_ok());
         assert!(check("/dev/sda", "long enough", "Kallum", &d).is_err());
         assert!(check("/dev/nvme0n1", "short", "Kallum", &d).is_err());
+        // As lsblk gives it when it isn't asked for a tree: nothing says which
+        // drive "/" is on, so nothing can be offered. (The stick once was.)
+        let flat = json!({"blockdevices": [
+            {"path": "/dev/sda", "type": "disk", "size": 25_769_803_776u64, "ro": false, "model": "QEMU HARDDISK", "mountpoints": [null]},
+            {"path": "/dev/sda1", "type": "part", "size": 1_073_741_824u64, "ro": false, "mountpoints": ["/boot"]},
+            {"path": "/dev/sda2", "type": "part", "size": 24_694_992_896u64, "ro": false, "mountpoints": ["/"]},
+            {"path": "/dev/nvme0n1", "type": "disk", "size": 25_769_803_776u64, "ro": false, "mountpoints": [null]}]});
+        assert_eq!(drives(&flat), Vec::<Value>::new());
+        assert!(LSBLK.contains(&"--tree=PATH"));
     }
 
     #[test]

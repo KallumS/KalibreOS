@@ -128,7 +128,7 @@ impl System {
     }
 
     fn drives(&self) -> Result<Vec<Value>> {
-        let out = run("lsblk", &["--json", "--bytes", "--output", "PATH,TYPE,SIZE,RO,RM,TRAN,MODEL,LABEL,MOUNTPOINTS"])?;
+        let out = run("lsblk", &install::LSBLK)?;
         Ok(install::drives(&serde_json::from_str(&out)?))
     }
 
