@@ -2,6 +2,12 @@
 
 Newest first. KalibreOS is numbered by build.
 
+## Build 31
+
+**Safer**
+
+- An app is given the door to X11, where programs can watch each other's windows and keys, only if it can't draw a window without it: Kalibre, Windows programs, plug-ins' windows and Linux programs you add. Browser, Player and Text Editor no longer have it (0007).
+
 ## Build 30
 
 - Kalibre is the one from its working branch, `claude/uat-gpl-v3` (264c224), 45 changes newer than its `main`. It has its own look back without help.

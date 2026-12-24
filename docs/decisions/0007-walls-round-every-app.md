@@ -13,5 +13,5 @@ Sound needed its own wall, since every app shares one engine. An app that may on
 ## What it costs
 - An app told no has to be opened again after you change your mind.
 - MIDI devices aren't asked about.
-- X11 apps (most Windows ones) share one X server and could watch each other's windows and keys. Wayland apps can't.
+- X11 apps share one X server and could watch each other's windows and keys. Wayland apps can't, and since 23 December 2026 they aren't given the door to X11 either: only Windows programs, plug-ins' windows, Linux programs someone adds, and an app that says `x11 = true` (Kalibre). Before, every app had it.
 - Bluetooth, USB and other raw devices aren't offered to apps at all.

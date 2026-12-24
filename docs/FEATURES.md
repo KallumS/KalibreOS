@@ -21,7 +21,7 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 
 | Asked for | | |
 |---|---|---|
-| Every app sandboxed | Done | Flathub's and containers have their own walls. Windows and other X11 apps could watch each other (0007). |
+| Every app sandboxed | Done | Flathub's and containers have their own walls. Windows and other X11 apps could watch each other; no other app is let onto X11 (0007). |
 | Explicit permissions | Done | Files, microphone, camera, network. |
 | No recording without permission | Done | Checked by attacking it at every build. |
 | Verified updates | Done | Signed, checked, older builds refused. **Needs your key**: see below. |

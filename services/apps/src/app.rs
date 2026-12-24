@@ -55,12 +55,21 @@ pub struct Wants {
     /// The plug-in folders, to read: not asked about either, for a DAW.
     #[serde(default)]
     pub plugins: bool,
+    /// Its window is an X11 one: only for a program that has no Wayland (0007).
+    #[serde(default)]
+    pub x11: bool,
     /// Folders in Home, by name: files.Music = "Your songs are kept there."
     #[serde(default)]
     pub files: BTreeMap<String, String>,
 }
 
 impl App {
+    /// Whether it's let onto X11. Windows programs and plug-ins' windows are always there, and a
+    /// Linux program someone adds may be: nothing in it says.
+    pub fn on_x11(&self) -> bool {
+        self.wants.x11 || matches!(self.kind, Kind::Windows | Kind::Linux | Kind::Plugin)
+    }
+
     /// The permissions it asks for: (name, reason).
     pub fn asks(&self) -> Vec<(String, String)> {
         let w = &self.wants;
