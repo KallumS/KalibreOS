@@ -2,6 +2,14 @@
 
 Newest first. KalibreOS is numbered by build.
 
+## Build 34
+
+- **Kalibre 1.0.0**, with its new start screen.
+
+**Mended**
+
+- If the bar ever had to start again, open windows ended up partly under it, blank, or gone.
+
 ## Build 30
 
 - Kalibre is the one from its working branch, `claude/uat-gpl-v3` (264c224), 45 changes newer than its `main`. It has its own look back without help.

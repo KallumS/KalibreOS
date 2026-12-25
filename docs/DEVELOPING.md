@@ -27,7 +27,7 @@ You need a Linux computer, or a container, with [Nix](https://nixos.org/download
 | `tools/test-sound.sh` | Attacks the walls round sound: tries to record without permission |
 | `tools/test-ai.py` | Lets an AI in and opens an app, with the real services |
 | `tools/test-asio.sh` | Plays from a Windows app by ASIO |
-| `tools/test-desk.py` | How windows open, and whether an AI's clicks reach them |
+| `tools/test-desk.py` | How windows open, whether an AI's clicks reach them, and whether they make room for the bar |
 
 Run the tools inside `nix develop`. A bug gets a test that fails first.
 

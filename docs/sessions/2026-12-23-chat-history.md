@@ -4,7 +4,7 @@ From the first request to the user guide. The day's log, much shorter, is in [20
 
 What you and Claude said is here in full. Each thing Claude did is one line, without its result; commands and pictures looked at are only counted. Email addresses, keys and the machinery's own notes are left out. Times are UTC.
 
-6 messages from you, 325 from Claude, 918 things done.
+7 messages from you, 356 from Claude, 991 things done.
 
 ## You (2026-12-23 01:13)
 
@@ -2219,3 +2219,224 @@ The newer Kalibre does all of it. Pictures, notes, tidy, and push:
 
 - 1 command run
 - *Bash*: Wait for GitHub's build 30
+
+## Claude (2026-12-23 11:39)
+
+KalibreOS now uses your newest Kalibre, from `claude/uat-gpl-v3`, and it's pushed. I'd still wait for build 30 before merging the pull request. It has just started, and I'll tell you how it ends.
+
+- **The menu fault is on the branch too:** I ran the branch unchanged, and pressing File opened nothing. With the one-line fix, File and Edit each opened at the first press. **The two instructions in my last message still stand.**
+- **One correction to them:** on the branch, right-clicking didn't bring the File menu back once I'd pressed it. After that first press, it stayed shut. The cause and the fix are the same.
+- **Kalibre's look is right on the branch**, so I've removed my patch for it.
+- **Plug-ins still work:** I scanned the four test reverbs, added one to a track, and it opened properly.
+
+I also retook the guide's two pictures of Kalibre and updated the saved chat.
+
+Build 29 passed everything, so you can use it now if you don't want to wait. It has the older Kalibre, with both faults fixed.
+
+When your menu fix is on the branch, tell me and I'll move KalibreOS to it and remove my last patch.
+
+- *ReadNotifications*: 
+
+## Claude (2026-12-23 11:39)
+
+That was only GitHub confirming build 29's checks passed, which you already know. Build 30 is still running, and I'll tell you how it ends.
+
+- *ReadNotifications*: 
+- 1 command run
+- *mcp__claude-code-remote__delete_trigger*: trig_01FWFkGbUNrPwAScj4qfP4hw
+
+## Claude (2026-12-23 11:44)
+
+The pull request is merged, and everything is in `main`, including the move to your newest Kalibre. The [repo's front page](https://github.com/KallumS/KalibreOS) now shows KalibreOS, its guide and its documentation.
+
+It was merged before build 30 finished, so the newest Kalibre has only been tried on my simulated desktop, not in a finished image. GitHub is also making build 31, from `main`, with exactly the same contents.
+
+I'll tell you how build 30 ends, and fix it if anything fails. **Until then, build 29 is the one to use.**
+
+- 1 command run
+
+## Claude (2026-12-23 12:07)
+
+**Build 30 passed everything and is ready to use.** GitHub ran every check, made the image and started it as far as the desk. It has your newest Kalibre.
+
+- **Download:** open [build 30](https://github.com/KallumS/KalibreOS/actions/runs/51323010780) and press **KalibreOS-30** under **Artifacts**. It's 4.6 GB, and GitHub deletes it on 6 January 2027.
+- **Put it on a stick:** follow the [install page](https://github.com/KallumS/KalibreOS/blob/main/docs/INSTALL.md). This erases the stick, so copy off anything you've saved there first.
+
+Build 31 is the same thing made again from `main`, so there's no need to wait for it.
+
+It still hasn't run on a real computer or sound card. When you try it, tell me:
+1. Does it start, and does your interface appear under **Sound**?
+2. What delay does the bar show after a few minutes of playing?
+3. Do you hear any clicks?
+
+## You (2026-12-24 23:23)
+
+I've made updates to Kalibre and it's now at version 1.0.0
+
+## Claude (2026-12-24 23:23)
+
+Congratulations on 1.0.0. Finding it, and what's changed since the one KalibreOS has:
+
+- 1 command run
+
+## Claude (2026-12-24 23:24)
+
+`v1.0.0` is on Kalibre's `main`. Someone (another session of yours, I take it) has also been working on KalibreOS in a branch `claude/review-fixes`, so I'll look at that before touching anything:
+
+- 3 commands run
+
+## Claude (2026-12-24 23:24)
+
+Neither of the two fixes I suggested is in 1.0.0: the menu code is unchanged, and so is opening MIDI files. So my one-line menu patch stays. Building 1.0.0:
+
+- 1 command run
+- *Bash*: Build Kalibre 1.0.0
+
+## Claude (2026-12-24 23:25)
+
+While that compiles, the desk's graphics driver and plug-in libraries go in place first this time:
+
+- 1 command run
+
+## Claude (2026-12-24 23:28)
+
+1.0.0 builds. On the desk:
+
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-24 23:29)
+
+The desk came up smaller than I asked, and Kalibre hasn't appeared. Why:
+
+- 3 commands run
+- *Bash*: Build Kalibre 1.0.0 again, past any failure
+- 1 command run
+
+## Claude (2026-12-24 23:38)
+
+No other failures; it's linking. (The header's there in Kalibre, but only inside the Mac-only part, which is why just this one trips.)
+
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-24 23:39)
+
+It builds, and opens with its new question. But the window behind it is empty; is it only not drawn yet? (Meanwhile, the exact build GitHub will make:)
+
+- *Bash*: Build Kalibre 1.0.0 exactly as GitHub will
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-24 23:39)
+
+Kalibre is running with no window at all. Important, if real. 1.0.0 has a new start screen; does something come later?
+
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-24 23:39)
+
+Kalibre's window exists but nothing's ever been drawn in it, and there are new graphics complaints. Does 1.0.0 now draw with the graphics card? Looking, and trying without a driver as before:
+
+- 2 commands run, 1 picture looked at
+
+## Claude (2026-12-24 23:40)
+
+There it is: version 1.0.0, its new start screen, everything drawn. So is the empty window down to the graphics driver (KalibreOS has one), or chance? Again with the driver, twice:
+
+- 2 commands run, 2 pictures looked at
+
+## Claude (2026-12-24 23:42)
+
+Thirteen good openings out of thirteen once the bar's up, and it survives the desk changing size. One try at the bad moment itself: Kalibre opening as the bar arrives.
+
+- 7 commands run, 2 pictures looked at
+
+## Claude (2026-12-24 23:46)
+
+All as it should be, and the menu opens at the first press. Now the plug-in, start to finish:
+
+- 2 commands run, 2 pictures looked at
+
+## Claude (2026-12-24 23:47)
+
+Now the plug-in's window, and look at the desk program for the under-the-bar fault:
+
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-24 23:47)
+
+The plug-in scans, loads and draws. Is its picture's top cut off as it was before 1.0.0? And why doesn't the desk move windows aside for a returning bar?
+
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-24 23:47)
+
+Same crop as before 1.0.0, so nothing new there. On the bar fault, the desk's code should move windows aside. Is it the desk or Kalibre? Trying KalibreOS's own Settings window beside it:
+
+- 2 commands run, 1 picture looked at
+
+## Claude (2026-12-24 23:48)
+
+The bar is shown before it's pinned to its edge, and it then claims whatever width it momentarily has. First a test on the real desk that fails:
+
+- 1 command run
+
+## Claude (2026-12-24 23:49)
+
+The test fails in the same way. Now the fix: the bar stays hidden until it's pinned, and only ever claims its own width.
+
+- 1 command run
+
+## Claude (2026-12-24 23:50)
+
+Fixed: 7 of 7. Now into the full test run, and on the real desk with Kalibre and Settings open while the bar restarts:
+
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-24 23:51)
+
+Both right, three restarts in a row. Next: prove the menu fault on an unpatched 1.0.0 (building in the background), take the new picture, and update the docs.
+
+- *Bash*: Build Kalibre 1.0.0 without the menu patch
+- 1 command run, 1 picture looked at
+
+## Claude (2026-12-24 23:51)
+
+That's the guide's new picture. Docs, `test.sh`, and the state of the other session's pull request:
+
+- 1 command run
+
+## Claude (2026-12-24 23:51)
+
+While that compiles: check the bar still draws to a picture, that links hold, and write the day's log.
+
+- 2 commands run
+
+## Claude (2026-12-24 23:59)
+
+The unpatched 1.0.0 on the desk: does File open?
+
+- 1 command run, 1 picture looked at
+- *Bash*: Run every check
+
+## Claude (2026-12-24 23:59)
+
+Proved: untouched 1.0.0, File pressed twice, nothing opens. The patch stays. Waiting on the full test run, and rechecking the line numbers I'll give you:
+
+- 1 command run
+
+## Claude (2026-12-25 00:02)
+
+The bar itself didn't start in the full run: `test.sh` uses the freshly built, unwrapped program. What does it lack?
+
+- 3 commands run
+
+## Claude (2026-12-25 00:04)
+
+It was simply looking for its files in the wrong place. How is it told where they are?
+
+- 2 commands run
+
+## Claude (2026-12-25 00:06)
+
+Everything passes. One convenience (that check run alone should find the bar by itself), then save the chat, commit and push:
+
+- 1 command run

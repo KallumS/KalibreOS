@@ -11,7 +11,7 @@ Window {
     readonly property real wide: Look.px(76)
     width: wide
     height: 900
-    visible: !Desk.rendering
+    visible: false   // until it’s pinned: before that the desk makes it the whole screen, and moves every window out of its way
     color: Look.bar
     title: "Menu Bar"
 
@@ -54,7 +54,7 @@ Window {
         if (Desk.show && Desk.show.open) open = Desk.show.open
         Desk.ready()
     }
-    onWidthChanged: Desk.widen(bar)
+    onWideChanged: Desk.widen(bar, wide)
     Connections {
         target: Bus
         function onEvent(service, what, params) {
