@@ -73,7 +73,8 @@ public:
             l->setKeyboardInteractivity (Layer::KeyboardInteractivityOnDemand);
         }
     }
-    Q_INVOKABLE void widen (QQuickWindow* w) { if (! m_rendering && w) Layer::get (w)->setExclusiveZone (w->width()); }
+    // How much of the edge is the bar's. Not the window's own width: that's the desk's to change.
+    Q_INVOKABLE void widen (QQuickWindow* w, int wide) { if (! m_rendering && w) Layer::get (w)->setExclusiveZone (wide); }
 
     Q_INVOKABLE void explorer (const QString& folder = {}) { start ("kos-ui", folder.isEmpty() ? QStringList { "explorer" } : QStringList { "explorer", folder }); }
     Q_INVOKABLE void settings (const QString& page = {}) { start ("kos-ui", page.isEmpty() ? QStringList { "settings" } : QStringList { "settings", page }); }

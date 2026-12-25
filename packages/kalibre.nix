@@ -17,13 +17,15 @@ let
 in
 stdenv.mkDerivation {
   pname = "kalibre";
-  version = "build";
-  src = from "KallumS" "Kalibre" "264c22418a3ee0e11f1ea64dc89efde85cbf3818" "sha256-sJtEWI+vSENAujbnfbfrM3and+6K+cFPwSDXc9JySxY=" { };
+  version = "1.0.0";
+  src = from "KallumS" "Kalibre" "v1.0.0" "sha256-c7PDM1r+pMgwwzE6x/VG7BTeXZcTdysKsk0jkXAqrgA=" { };
   nativeBuildInputs = [ cmake ninja pkg-config makeWrapper python3 ];
   buildInputs = [ alsa-lib jack2 freetype fontconfig libx11 libxrandr libxinerama libxcursor libxext libxcomposite libxi cairo pango harfbuzz libGL ladspa-header ];
-  # At this commit no menu in Kalibre's menu bar opens until a right-click menu
+  # In 1.0.0 no menu in Kalibre's menu bar opens until a right-click menu
   # has: only that one gives menus their windows. To go when it's mended there.
+  # And one file leaves out a header that newer compilers insist on.
   postPatch = ''
+    sed -i '0,/#include/s//#include <cstdint>\n#include/' Source/Framework/AudioBuffer.cpp
     substituteInPlace Source/App/Uikf.cpp \
       --replace-fail 'kf::ui::setClipboard (&' 'readyDrawnMenus(); kf::ui::setClipboard (&'
   '';

@@ -154,9 +154,11 @@ Type what you'd say: “drum loop 96”, “invoice June”.
 
 ## 7. Kalibre and plug-ins
 
-![Kalibre on the desk](pictures/kalibre.png)
+![Kalibre 1.0.0 as it opens](pictures/kalibre.png)
 
 Kalibre is in the bar. The first time, it asks for your microphone, network and Music folder. Say **Allow** to all three, or it can't record or save there.
+
+It then asks where your samples are: **Choose Folders…**, or **Not Now**. Behind that is its start screen: **New Project…**, **Open…**, or **Close** for an empty song. Untick **Show at Start** to skip it.
 
 Drag plug-ins into **Plug-ins** in the Explorer: into **VST3**, **CLAP** or **LV2**, by kind. They must be made for Linux. Then in Kalibre choose **File › Settings › Plug-in Manager…** and press **Scan for New Plug-ins**.
 
