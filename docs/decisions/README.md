@@ -17,3 +17,4 @@ One record per choice: what was asked, what was chosen, what it costs. A choice 
 | [0011](0011-an-ai-at-the-desk.md) | An AI at the desk, off until asked for |
 | [0012](0012-plug-ins-on-their-own.md) | Plug-ins on their own |
 | [0013](0013-one-folder-for-plug-ins.md) | One folder for plug-ins |
+| [0014](0014-kalibres-themes.md) | Kalibre’s themes, and one’s own |

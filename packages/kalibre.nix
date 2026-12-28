@@ -17,18 +17,10 @@ let
 in
 stdenv.mkDerivation {
   pname = "kalibre";
-  version = "1.0.0";
-  src = from "KallumS" "Kalibre" "v1.0.0" "sha256-c7PDM1r+pMgwwzE6x/VG7BTeXZcTdysKsk0jkXAqrgA=" { };
+  version = "1.1.0";   # not released yet: the commit it is, from its working branch
+  src = from "KallumS" "Kalibre" "daff70048209b73386177b6c27b6253a6b5b7979" "sha256-y4h0r50RjP5RM3cZF2Q1s3ZGA/Muzub31ry7cMu1AeM=" { };
   nativeBuildInputs = [ cmake ninja pkg-config makeWrapper python3 ];
   buildInputs = [ alsa-lib jack2 freetype fontconfig libx11 libxrandr libxinerama libxcursor libxext libxcomposite libxi cairo pango harfbuzz libGL ladspa-header ];
-  # In 1.0.0 no menu in Kalibre's menu bar opens until a right-click menu
-  # has: only that one gives menus their windows. To go when it's mended there.
-  # And one file leaves out a header that newer compilers insist on.
-  postPatch = ''
-    sed -i '0,/#include/s//#include <cstdint>\n#include/' Source/Framework/AudioBuffer.cpp
-    substituteInPlace Source/App/Uikf.cpp \
-      --replace-fail 'kf::ui::setClipboard (&' 'readyDrawnMenus(); kf::ui::setClipboard (&'
-  '';
   # Where its build would have put them. Copies, since Kalibre corrects a line of ysfx.
   preConfigure = lib.concatStrings (lib.mapAttrsToList (n: s: let at = "build/_deps/${lib.toLower n}-src"; in ''
     mkdir -p build/_deps; cp -r --no-preserve=mode ${s} ${at}

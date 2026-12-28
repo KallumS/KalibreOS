@@ -24,6 +24,16 @@ jobs:
       - run: |
           sudo prlimit --pid $$ --memlock=unlimited:unlimited --rtprio=95:95
           nix develop -c tools/test.sh
+      # Colours and pages, to look at: they can only be drawn where Qt is.
+      - run: nix develop -c tools/pictures.py appearance theme-creator porcelain desk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: |
+            docs/pictures/appearance.png
+            docs/pictures/theme-creator.png
+            docs/pictures/porcelain.png
+            docs/pictures/desk.png
       - name: The whole system can be made
         run: nix eval --raw .#nixosConfigurations.kalibreos.config.system.build.toplevel.drvPath
 

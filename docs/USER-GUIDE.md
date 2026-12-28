@@ -213,7 +213,13 @@ For Bluetooth, put the device in its pairing mode, then **Settings › Bluetooth
 
 ## 11. Making it yours
 
-**Settings › Appearance**: 11 themes, text from 100% to 200%, and whether things fade. Apps follow the theme from when they're next opened.
+**Settings › Appearance**: 21 themes, text from 100% to 200%, and whether things fade. Click a theme to use it. Apps are told whether it's light or dark when they're next opened. Kalibre has the same themes, chosen in its own View menu.
+
+**Make your own.** Click the theme that's nearest, then **New Theme…**. Choose a part on the left (Window, Panels, Buttons, Highlight…), then pick its colour from the square and the strip, or type its code. Settings shows it as you go; everything else follows when you click **Save**. Words always stay readable: a shade that would hide them is moved a little. **Edit…** and **Delete…** are for your own themes only.
+
+![Making a theme](pictures/theme-creator.png)
+
+Each is a file ending in `.kalibretheme`, in `~/.local/share/kalibre/Themes`. A theme made in Kalibre on any computer works here once its file is in that folder.
 
 | ![Settings, Appearance](pictures/appearance.png) | ![The Explorer in Porcelain, the light theme](pictures/porcelain.png) |
 |---|---|

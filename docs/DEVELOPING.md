@@ -72,7 +72,7 @@ Music = "Your samples are kept there."
 
 **A page in Settings.** `ui/qml/pages/NAME.qml`, and a line in `pages` in `ui/qml/Settings.qml`.
 
-**A theme.** A line in `themes` in `ui/host/look.cpp`. The test refuses one whose words read at less than 7:1. [COLOUR.md](COLOUR.md)
+**A theme.** A line in `builtIn()` in `ui/host/themes.cpp`, always at the end, and the same one in Kalibre. The test refuses one whose words read at less than 7:1. [COLOUR.md](COLOUR.md)
 
 **Something an AI can do.** An entry in `TOOLS` and its work in `use_tool`, both in `services/mcp/src/tools.rs`. If it changes or reveals anything, it's `Asking`.
 
