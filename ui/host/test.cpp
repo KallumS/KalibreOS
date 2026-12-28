@@ -91,11 +91,11 @@ private slots:
         QCOMPARE (a.px (20), 30.0);
         // Kept by its name; and from before names were, by its place.
         const auto put = [&f] (const char* json) { QFile x (f); QVERIFY (x.open (QIODevice::WriteOnly)); x.write (json); };
-        put (R"({"theme": 4, "size": 100})");
+        put ("{\"theme\": 4, \"size\": 100}");
         QCOMPARE (Look (f).names()[Look (f).theme()], QString ("Porcelain"));
-        put (R"({"theme": 2, "name": "Slate Mint"})");
+        put ("{\"theme\": 2, \"name\": \"Slate Mint\"}");
         QCOMPARE (Look (f).names()[Look (f).theme()], QString ("Slate Mint"));
-        put (R"({"theme": 14, "name": "One That's Gone"})");
+        put ("{\"theme\": 14, \"name\": \"Since Deleted\"}"); // no raw strings here: moc skips a class with one that has brackets in
         QCOMPARE (Look (f).theme(), 0);
         // The apps are told whether it's light (kos-apps reads this).
         Look c (f);
