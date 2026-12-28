@@ -160,7 +160,7 @@ private slots:
         { Look c (f); c.newTheme(); c.pick (themes::Making::window, QColor ("#304050")); }
         QCOMPARE (Look (f).ground(), QColor ("#304050"));
         { Look c (f); c.newTheme(); } // nothing picked: nothing kept
-        QCOMPARE (Look (f).names().size(), 24);
+        QCOMPARE (Look (f).names().size(), 23);
 
         // Nowhere to put it: said, never thought kept.
         const auto g = m_home.path() + "/full/look.json";
@@ -197,10 +197,10 @@ private slots:
         };
         const auto press = [&w] (QQuickItem* i, QPointF at) { QTest::mouseClick (&w, Qt::LeftButton, {}, i->mapToScene (at).toPoint()); };
         m_look->setTheme (0);
-        auto* card = named (page, "place", "20");
+        auto* card = named (page, "place", "19");
         QVERIFY (card);
         press (card, { 30, 30 });
-        QTRY_COMPARE (m_look->theme(), 20);
+        QTRY_COMPARE (m_look->theme(), 19);
         QTest::qWait (600); // not the second press of a double one
         auto* start = named (page, "label", QStringLiteral ("New Theme…"));
         QVERIFY (start);
