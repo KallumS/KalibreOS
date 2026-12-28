@@ -7,7 +7,7 @@ find_package(Qt6 REQUIRED COMPONENTS Quick Network Test)
 find_package(LayerShellQt REQUIRED)
 include(GNUInstallDirs)
 
-add_library(kos-parts STATIC host/look.cpp host/look.h host/bus.cpp host/bus.h host/files.cpp host/files.h)
+add_library(kos-parts STATIC host/look.cpp host/look.h host/themes.cpp host/themes.h host/bus.cpp host/bus.h host/files.cpp host/files.h)
 target_include_directories(kos-parts PUBLIC host)
 target_link_libraries(kos-parts PUBLIC Qt6::Quick Qt6::Network)
 

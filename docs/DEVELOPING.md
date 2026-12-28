@@ -27,11 +27,11 @@ You need a Linux computer, or a container, with [Nix](https://nixos.org/download
 | `tools/test-sound.sh` | Attacks the walls round sound: tries to record without permission |
 | `tools/test-ai.py` | Lets an AI in and opens an app, with the real services |
 | `tools/test-asio.sh` | Plays from a Windows app by ASIO |
-| `tools/test-desk.py` | How windows open, and whether an AI's clicks reach them |
+| `tools/test-desk.py` | How windows open, whether an AI's clicks reach them, and whether they make room for the bar |
 
 Run the tools inside `nix develop`. A bug gets a test that fails first.
 
-**See it.** `kos-ui render PART OUT.png [WIDTHxHEIGHT] [JSON]` draws any window to a file, with no desk. Look after every change, in Porcelain and at 150% too.
+**See it.** `kos-ui render PART OUT.png [WIDTHxHEIGHT] [JSON]` draws any window to a file, with no desk. Look after every change, in Silver Lagoon and at 150% too.
 
 **The guide's pictures** are drawn again by `nix develop -c tools/pictures.py`, on the made-up musician's files from `tools/demo_home.py`. Name some to draw only those.
 
@@ -72,7 +72,7 @@ Music = "Your samples are kept there."
 
 **A page in Settings.** `ui/qml/pages/NAME.qml`, and a line in `pages` in `ui/qml/Settings.qml`.
 
-**A theme.** A line in `themes` in `ui/host/look.cpp`. The test refuses one whose words read at less than 7:1. [COLOUR.md](COLOUR.md)
+**A theme.** A line in `builtIn()` in `ui/host/themes.cpp`, always at the end, and the same one in Kalibre. The test refuses one whose words read at less than 7:1. [COLOUR.md](COLOUR.md)
 
 **Something an AI can do.** An entry in `TOOLS` and its work in `use_tool`, both in `services/mcp/src/tools.rs`. If it changes or reveals anything, it's `Asking`.
 

@@ -154,9 +154,11 @@ Type what you'd say: “drum loop 96”, “invoice June”.
 
 ## 7. Kalibre and plug-ins
 
-![Kalibre on the desk](pictures/kalibre.png)
+![Kalibre 1.0.0 as it opens](pictures/kalibre.png)
 
 Kalibre is in the bar. The first time, it asks for your microphone, network and Music folder. Say **Allow** to all three, or it can't record or save there.
+
+It then asks where your samples are: **Choose Folders…**, or **Not Now**. Behind that is its start screen: **New Project…**, **Open…**, or **Close** for an empty song. Untick **Show at Start** to skip it.
 
 Drag plug-ins into **Plug-ins** in the Explorer: into **VST3**, **CLAP** or **LV2**, by kind. They must be made for Linux. Then in Kalibre choose **File › Settings › Plug-in Manager…** and press **Scan for New Plug-ins**.
 
@@ -211,9 +213,15 @@ For Bluetooth, put the device in its pairing mode, then **Settings › Bluetooth
 
 ## 11. Making it yours
 
-**Settings › Appearance**: 11 themes, text from 100% to 200%, and whether things fade. Apps follow the theme from when they're next opened.
+**Settings › Appearance**: 20 themes, text from 100% to 200%, and whether things fade. Click a theme to use it. Apps are told whether it's light or dark when they're next opened. Kalibre has the same themes, chosen in its own View menu.
 
-| ![Settings, Appearance](pictures/appearance.png) | ![The Explorer in Porcelain, the light theme](pictures/porcelain.png) |
+**Make your own.** Click the theme that's nearest, then **New Theme…**. Choose a part on the left (Window, Panels, Buttons, Highlight…), then pick its colour from the square and the strip, or type its code. Settings shows it as you go; everything else follows when you click **Save**. Words always stay readable: a shade that would hide them is moved a little. **Edit…** and **Delete…** are for your own themes only.
+
+![Making a theme](pictures/theme-creator.png)
+
+Each is a file ending in `.kalibretheme`, in `~/.local/share/kalibre/Themes`. A theme made in Kalibre on any computer works here once its file is in that folder.
+
+| ![Settings, Appearance](pictures/appearance.png) | ![The Explorer in Silver Lagoon, a light theme](pictures/silver-lagoon.png) |
 |---|---|
 
 **Settings › Keyboard and Time**: the keyboard's language, with somewhere to try it, and your time zone.

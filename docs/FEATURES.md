@@ -67,7 +67,8 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 | | | |
 |---|---|---|
 | Bar on the left, Explorer, Settings | Done | |
-| House style, HIG Foundations | Done | 11 themes, four text sizes, every word at 7:1. |
+| House style, HIG Foundations | Done | 20 themes, the same as Kalibre’s, four text sizes, every word at 7:1. |
+| Theme Creator | Made | Your own themes, in Settings › Appearance; Kalibre reads the same files. |
 | MCP in the bar | Done | Tools, the screen, the mouse and the keyboard. [AGENTS.md](AGENTS.md) |
 | Screen reader | Partly | Everything has a name and a role; no reader comes with it yet. |
 | More than one screen | Partly | The bar is on one. No page to arrange them. |

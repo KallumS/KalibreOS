@@ -26,13 +26,13 @@ Rectangle {
     Column {
         anchors { left: parent.left; leftMargin: Look.px(me.icon ? 38 : 12); right: right.left; rightMargin: Look.px(10); verticalCenter: parent.verticalCenter }
         Words { text: me.title; width: parent.width }
-        Words { visible: me.under; text: me.under; dim: true; points: 11.5; width: parent.width }
+        Words { visible: me.under; text: me.under; dim: !me.on; points: 11.5; width: parent.width }
     }
     Row {
         id: right
         spacing: Look.px(8)
         anchors { right: parent.right; rightMargin: Look.px(12); verticalCenter: parent.verticalCenter }
-        Words { visible: me.side; text: me.side; dim: true; points: 11.5; anchors.verticalCenter: parent.verticalCenter }
+        Words { visible: me.side; text: me.side; dim: !me.on; points: 11.5; anchors.verticalCenter: parent.verticalCenter }
         Row { id: extra; spacing: Look.px(6); anchors.verticalCenter: parent.verticalCenter }
     }
     HoverHandler { id: over }

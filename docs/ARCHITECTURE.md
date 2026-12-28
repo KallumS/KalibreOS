@@ -59,6 +59,7 @@ An update is a new system beside the old one. It's signed (Ed25519), every part'
 - `sandbox.rs`: never hand an app one of KalibreOS's own sockets. Opening a file in an app gives it that file, not its folder.
 - A program you double-click in the Explorer is added, then opened. An AI's `open_file` won't do that: only the Explorer sends `add`.
 - A window that doesn't say what kind it is fills the desk (`system/desk/rc.xml`). Kalibre's is one. `tools/test-desk.py` holds the rules.
+- The bar stays hidden until it's pinned to its edge (`Bar.qml`). Shown before, it's the whole screen for an instant, and every open window is squeezed to nothing.
 - The Wayland door apps get (`kalibre/window`) marks them as apps. The real one lets a program watch the screen and type.
 - `kos-index` reads files that could be made to attack it, so it does so inside walls with no network (`open.rs`).
 - `kos-system`'s words from outside (names, drives, addresses) are checked before they're near a command. Passwords go in by a pipe, except to `nmcli`.

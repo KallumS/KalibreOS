@@ -18,9 +18,11 @@ pub struct Place {
     pub dark: bool,         // the theme's
 }
 
-/// Whether the theme chosen in Settings is dark: all but Porcelain (4).
+/// Whether the theme chosen in Settings is dark: the look says. One kept before
+/// it did is dark in all but the fifth (4).
 pub fn dark(look: Option<serde_json::Value>) -> bool {
-    look.and_then(|l| l["theme"].as_i64()) != Some(4)
+    let Some(look) = look else { return true };
+    !look["light"].as_bool().unwrap_or(look["theme"].as_i64() == Some(4))
 }
 
 /// Read-only parts of the system an app needs to start at all.
@@ -251,6 +253,8 @@ mod tests {
         at.dark = false;
         assert!(!say(&at, &app("x")).contains("COLOR_SCHEME") && !say(&at, &web).contains("--force-dark-mode"));
         assert!(dark(None) && dark(Some(serde_json::json!({ "theme": 0 }))) && !dark(Some(serde_json::json!({ "theme": 4 }))));
+        // Any theme may be light, the musician's own too.
+        assert!(!dark(Some(serde_json::json!({ "theme": 19, "light": true }))) && dark(Some(serde_json::json!({ "theme": 4, "light": false }))));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How windows open on the desk, with the real rules (system/desk/rc.xml), on
 a screen that isn't there: apps fill it, Windows apps and dialogs don't. And
-that an AI's clicks reach them.
+that an AI's clicks reach them, and that they make room for the bar.
 
   tools/test-desk.py          (nix develop brings what it needs)
 """
@@ -48,5 +48,18 @@ try:
     time.sleep(0.3); d.sync(); heard = 0
     while d.pending_events(): heard += d.next_event().type == X.ButtonPress
     print("ok    an AI’s clicks are felt" if heard == 5 else f"WRONG an AI’s clicks: {heard} of 5 were felt"); bad += heard != 5
+
+    # A window open when the bar starts (it's started again if it ever stops) moves over for it. Twice, as that's what went wrong.
+    front, _ = opens("app")
+    ui = shutil.which("kos-ui") or subprocess.check_output(["nix", "build", f"{repo}#ui", "--no-link", "--print-out-paths"], text=True).strip() + "/bin/kos-ui"
+    for when in ("starts", "starts again"):
+        bar = subprocess.Popen([ui, "bar"], env=dict(env, QT_QPA_PLATFORM="wayland", QT_QUICK_BACKEND="software", KOS_RUN=f"{T}/run", QT_FORCE_STDERR_LOGGING="1"), stdout=open(f"{T}/bar", "w"), stderr=subprocess.STDOUT)
+        until = time.time() + 15
+        while time.time() < until and not whole - 200 < front.get_geometry().width < whole - 20: time.sleep(0.05)
+        time.sleep(1); wide = front.get_geometry().width; left = front.translate_coords(root, 0, 0).x
+        room = whole - 200 < wide < whole - 20 and abs(-left + wide - whole) < 8
+        print(f"ok    a window makes room when the bar {when}" if room else f"WRONG when the bar {when}, a window is {wide} wide at {-left}, of {whole}"); bad += not room
+        if not room: print(open(f"{T}/bar").read()[-1500:])
+        bar.terminate(); bar.wait(); time.sleep(0.7)
 finally: desk.terminate(); desk.wait()
 sys.exit(bad > 0)
