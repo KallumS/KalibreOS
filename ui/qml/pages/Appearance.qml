@@ -16,6 +16,15 @@ Page {
 
     Column {
         visible: !Look.making; width: parent.width; spacing: me.spacing
+        // First, or they'd be out of sight under every theme.
+        Row {
+            spacing: Look.px(8)
+            Press { label: "New Theme…"; about: "Make a theme of your own, from the one in use"; onPressed: { me.at = 0; Look.newTheme() } }
+            Press { label: "Edit…"; enabled: me.own; about: "Change this theme. Kalibre’s own can’t be changed"; onPressed: { me.at = 0; Look.editTheme() } }
+            Press { visible: !me.sure; label: "Delete…"; enabled: me.own; about: "Delete this theme. Kalibre’s own can’t be deleted"; onPressed: me.sure = true }
+            Press { visible: me.sure; label: "Delete “" + (Look.names[Look.theme] || "") + "”"; onPressed: { me.sure = false; const name = Look.names[Look.theme]; me.settings.say(Look.deleteTheme() ? { said: "Theme deleted: " + name + "." } : { wrong: "Theme not deleted: its file can’t be removed." }) } }
+            Press { visible: me.sure; label: "Keep It"; onPressed: me.sure = false }
+        }
         Part { visible: Look.names.length > Look.builtIn; text: "Your Themes"; topPadding: 0 }
         Flow {
             visible: Look.names.length > Look.builtIn; width: parent.width; spacing: Look.px(8)
@@ -25,14 +34,6 @@ Page {
         Flow {
             width: parent.width; spacing: Look.px(8)
             Repeater { model: Look.builtIn; ThemeCard { required property int index; place: index } }
-        }
-        Row {
-            spacing: Look.px(8)
-            Press { label: "New Theme…"; about: "Make a theme of your own, from the one in use"; onPressed: { me.at = 0; Look.newTheme() } }
-            Press { label: "Edit…"; enabled: me.own; about: "Change this theme. Kalibre’s own can’t be changed"; onPressed: { me.at = 0; Look.editTheme() } }
-            Press { visible: !me.sure; label: "Delete…"; enabled: me.own; about: "Delete this theme. Kalibre’s own can’t be deleted"; onPressed: me.sure = true }
-            Press { visible: me.sure; label: "Delete “" + (Look.names[Look.theme] || "") + "”"; onPressed: { me.sure = false; const name = Look.names[Look.theme]; me.settings.say(Look.deleteTheme() ? { said: "Theme deleted: " + name + "." } : { wrong: "Theme not deleted: its file can’t be removed." }) } }
-            Press { visible: me.sure; label: "Keep It"; onPressed: me.sure = false }
         }
         Hint { text: "Every theme keeps every word readable. Apps are told whether it’s light or dark from when they’re next opened; Kalibre’s own theme is in its View menu, and a theme made in one can be used in the other." }
         Part { text: "Text Size" }

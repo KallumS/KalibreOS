@@ -92,7 +92,7 @@ def pictures(home):
         ("ai-control", "settings", (1180, 640), page("AI Control")),
         ("files", "settings", (1180, 520), page("Files")),
         ("appearance", "settings", (1200, 800), page("Appearance")),
-        ("theme-creator", "settings", (1200, 800), {"page": "Appearance", "making": True}, None, 14),
+        ("theme-creator", "settings", (1200, 800), {"page": "Appearance", "making": True}, None, 10),
         ("porcelain", "explorer", (1100, 560), {"way": "kinds", "at": "Drum Loop"}, None, 4),
         ("keyboard", "settings", (1180, 620), page("Keyboard and Time")),
         ("updates", "settings", (1180, 560), page("Updates")),
