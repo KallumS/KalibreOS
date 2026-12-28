@@ -31,7 +31,7 @@ You need a Linux computer, or a container, with [Nix](https://nixos.org/download
 
 Run the tools inside `nix develop`. A bug gets a test that fails first.
 
-**See it.** `kos-ui render PART OUT.png [WIDTHxHEIGHT] [JSON]` draws any window to a file, with no desk. Look after every change, in Porcelain and at 150% too.
+**See it.** `kos-ui render PART OUT.png [WIDTHxHEIGHT] [JSON]` draws any window to a file, with no desk. Look after every change, in Silver Lagoon and at 150% too.
 
 **The guide's pictures** are drawn again by `nix develop -c tools/pictures.py`, on the made-up musician's files from `tools/demo_home.py`. Name some to draw only those.
 

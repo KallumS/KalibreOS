@@ -19,7 +19,7 @@ pub struct Place {
 }
 
 /// Whether the theme chosen in Settings is dark: the look says. One kept before
-/// it did is dark in all but Porcelain (4).
+/// it did is dark in all but the fifth (4).
 pub fn dark(look: Option<serde_json::Value>) -> bool {
     let Some(look) = look else { return true };
     !look["light"].as_bool().unwrap_or(look["theme"].as_i64() == Some(4))

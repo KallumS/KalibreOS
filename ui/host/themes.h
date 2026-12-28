@@ -1,4 +1,4 @@
-// The themes: Kalibre's twenty-one, colour for colour (its Theme.cpp), and one
+// The themes: Kalibre's twenty, colour for colour (its Theme.cpp), and one
 // made from fifteen colours the musician picks, by Kalibre's own sums (its
 // decision 0244), so a theme looks the same in both and its file is a theme in
 // both. No Qt here: colours are 0xRRGGBB.

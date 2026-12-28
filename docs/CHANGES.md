@@ -4,13 +4,13 @@ Newest first. KalibreOS is numbered by build.
 
 ## Build 37
 
-- **Kalibre 1.1.0**, from its working branch (daff700), as it isn't released yet: its Theme Manager, twenty-one themes, and instruments that come in with a DAWproject.
-- **21 themes**, the same as Kalibre's, each shown as a small picture in Settings › Appearance. The first eleven are more unlike each other than they were.
+- **Kalibre 1.1.0**, from its working branch (d0be1b7), as it isn't released yet: its Theme Manager, twenty themes, and instruments that come in with a DAWproject.
+- **20 themes**, the same as Kalibre's, each shown as a small picture in Settings › Appearance. The first eleven are more unlike each other than they were, and Porcelain is gone.
 - **Make your own theme**: New Theme… in Settings › Appearance. Kalibre uses the same files.
 
 **Mended**
 
-- Apps were told the desk was dark in any light theme but Porcelain.
+- Apps were told the desk was dark in any light theme but one.
 - Small words on a chosen row could be hard to read in some themes.
 
 ## Build 34

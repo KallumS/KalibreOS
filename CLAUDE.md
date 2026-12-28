@@ -21,7 +21,7 @@ Kalibre's values are KalibreOS's (0001). When two things pull apart, the one nea
 
 - `nix develop -c tools/test.sh` runs every check. `tools/test-sound.sh` attacks the walls round sound by itself; `tools/test-asio.sh` plays from a Windows app; `tools/test-ai.py` lets an AI in and opens an app, with the real services; `tools/test-desk.py` opens windows on the real desk and clicks as an AI does.
 - `tools/try.py` starts an image in a virtual computer, photographs its screen, and types and clicks.
-- `kos-ui render PART OUT.png [WxH] [JSON]` draws a window to a file. Look at it after every change to a window, in Porcelain (light) and at 150% as well.
+- `kos-ui render PART OUT.png [WxH] [JSON]` draws a window to a file. Look at it after every change to a window, in Silver Lagoon (light) and at 150% as well.
 - `python3 tools/demo_home.py FOLDER` makes a made-up musician's Home to try things on.
 - `nix develop -c tools/pictures.py` draws the guide's pictures again, `tools/check-docs.py` checks every link. Do both when a window changes.
 - `nix build .#image` makes the image. The kernel takes over an hour the first time.

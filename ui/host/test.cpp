@@ -57,7 +57,7 @@ private slots:
             for (const Rgb on : { p.accent, p.accentHover, p.control, p.controlHover }) good = ok (p.ink, on, 7, "ink on a button") && good;
             return good;
         };
-        QCOMPARE (themes::builtIn().size(), size_t (21));
+        QCOMPARE (themes::builtIn().size(), size_t (20));
         for (const auto& p : themes::builtIn()) QVERIFY (reads (p));
         unsigned seed = 12345;
         const auto next = [&seed] { seed = seed * 1664525u + 1013904223u; return seed >> 8; };
@@ -92,7 +92,7 @@ private slots:
         // Kept by its name; and from before names were, by its place.
         const auto put = [&f] (const char* json) { QFile x (f); QVERIFY (x.open (QIODevice::WriteOnly)); x.write (json); };
         put ("{\"theme\": 4, \"size\": 100}");
-        QCOMPARE (Look (f).names()[Look (f).theme()], QString ("Porcelain"));
+        QCOMPARE (Look (f).names()[Look (f).theme()], QString ("Silver Lagoon"));
         put ("{\"theme\": 2, \"name\": \"Slate Mint\"}");
         QCOMPARE (Look (f).names()[Look (f).theme()], QString ("Slate Mint"));
         put ("{\"theme\": 14, \"name\": \"Since Deleted\"}"); // no raw strings here: moc skips a class with one that has brackets in
@@ -128,7 +128,7 @@ private slots:
         QVERIFY (a.saveTheme());
         QCOMPARE (a.names().last(), QString ("Slate Mint 2"));
         QTRY_COMPARE (b.ground(), QColor ("#204060"));
-        QCOMPARE (Look (f).theme(), 21);
+        QCOMPARE (Look (f).theme(), 20);
 
         // Changed and named again: one file still. Cancelled: as it was.
         a.editTheme();
@@ -147,7 +147,7 @@ private slots:
         put ("Broken.kalibretheme", "not one");
         put ("Deep.kalibretheme", "Kalibre theme 1\nname Deep\nwindow #102030\nhighlight #30FFD0\nlater #ffffff\n");
         put ("Copy.kalibretheme", "Kalibre theme 1\nname Obsidian\nwindow #102030\n");
-        QCOMPARE (Look (f).names().mid (21), QStringList ({ "Caf\u00e9: A/B", "Copy", "Deep" }));
+        QCOMPARE (Look (f).names().mid (20), QStringList ({ "Caf\u00e9: A/B", "Copy", "Deep" }));
         QCOMPARE (Look (f).names()[Look (f).theme()], QString ("Caf\u00e9: A/B"));
 
         // Deleted: gone, and the first theme used. Kalibre's own can't be.

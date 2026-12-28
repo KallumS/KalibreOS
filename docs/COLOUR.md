@@ -11,7 +11,7 @@ Good Idea's, and through it Apple's Human Interface Guidelines (Foundations). `u
 | Ink | `#14171C` | Words on buttons and on yellow |
 | Focus | `#F2F4F7` | The ring round what the keyboard has |
 
-There are 21 themes, Kalibre's own, colour for colour. Six are light. A musician can make more in Settings › Appearance: eleven colours picked, the rest worked out by Kalibre's sums, so one file is the same theme in both. [0014](decisions/0014-kalibres-themes.md)
+There are 20 themes, Kalibre's own, colour for colour. Five are light. A musician can make more in Settings › Appearance: eleven colours picked, the rest worked out by Kalibre's sums, so one file is the same theme in both. [0014](decisions/0014-kalibres-themes.md)
 
 **Every word reads at 7:1** in all of them, made ones too: a colour that would lose that is moved until it doesn't. `ui/host/test.cpp` checks, with 2,000 made at random.
 

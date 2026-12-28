@@ -18,7 +18,7 @@ in
 stdenv.mkDerivation {
   pname = "kalibre";
   version = "1.1.0";   # not released yet: the commit it is, from its working branch
-  src = from "KallumS" "Kalibre" "daff70048209b73386177b6c27b6253a6b5b7979" "sha256-y4h0r50RjP5RM3cZF2Q1s3ZGA/Muzub31ry7cMu1AeM=" { };
+  src = from "KallumS" "Kalibre" "d0be1b7e0e36c6bf89685ef104eb1a45edc8b9cb" "sha256-OTLUKuroxVXKryjwmwFIe2rENF77teR8YpBG5U36NFA=" { };
   nativeBuildInputs = [ cmake ninja pkg-config makeWrapper python3 ];
   buildInputs = [ alsa-lib jack2 freetype fontconfig libx11 libxrandr libxinerama libxcursor libxext libxcomposite libxi cairo pango harfbuzz libGL ladspa-header ];
   # Where its build would have put them. Copies, since Kalibre corrects a line of ysfx.
