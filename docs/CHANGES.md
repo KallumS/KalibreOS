@@ -2,7 +2,7 @@
 
 Newest first. KalibreOS is numbered by build.
 
-## Build 37
+## Build 41
 
 - **Kalibre 1.1.0**, from its working branch (d0be1b7), as it isn't released yet: its Theme Manager, twenty themes, and instruments that come in with a DAWproject.
 - **20 themes**, the same as Kalibre's, each shown as a small picture in Settings › Appearance. The first eleven are more unlike each other than they were, and Porcelain is gone.
