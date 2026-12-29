@@ -259,6 +259,9 @@ Started from the stick, **KalibreOS › Install on a Drive…**.
 1. Choose the drive. **All of it is erased**, Windows and all. One that's in use can't be chosen: restart the computer to free it.
 2. Type your name, and a password of 8 characters or more, twice.
 3. **Install…**. Check the drive's name, size and serial number against its label, then **Erase and Install**. If a drive is plugged in or taken out while you're looking, you're asked to choose again.
+
+   ![The last question before a drive is erased](pictures/install-sure.png)
+
 4. When it says so, turn off, take the stick out, and turn on.
 
 The drive is encrypted. In most computers made since 2016 a security chip unlocks it, and you type the password once, at the lock screen. Without a chip you're asked at start-up too. **Nobody can get the password back for you.** The files on the stick stay on the stick: copy over what you want.
