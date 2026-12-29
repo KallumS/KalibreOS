@@ -40,6 +40,8 @@ Page {
     property string inPort: ""
     readonly property string useOut: (from.find(p => p.port === outPort) || from[0] || { port: "" }).port
     readonly property string useIn: (back.find(p => p.port === inPort) || back[0] || { port: "" }).port
+    // As it's written on an interface, not as the engine has it.
+    function plain(port) { return port.replace(/^playback_/, "Output ").replace(/^capture_/, "Input ").replace(/ FL$/, " Left").replace(/ FR$/, " Right") }
     Part { text: "Delay" }
     Words {
         width: parent.width; wrapMode: Text.Wrap
@@ -49,9 +51,9 @@ Page {
     }
     Hint { text: "To measure it, join an output of your interface to an input with a cable. First turn your speakers and headphones right down, switch off direct monitoring and phantom power (48V) on the interface, and close other music apps. You may hear five short bursts of hiss." }
     Hint { visible: me.from.length > 1; text: "The cable goes from" }
-    Tabs { visible: me.from.length > 1; width: parent.width; value: me.useOut; choices: me.from.map(p => ({ label: p.title, value: p.port })); onChosen: v => me.outPort = v }
+    Tabs { visible: me.from.length > 1; width: parent.width; value: me.useOut; choices: me.from.map(p => ({ label: me.plain(p.title), value: p.port })); onChosen: v => me.outPort = v }
     Hint { visible: me.back.length > 1; text: "to" }
-    Tabs { visible: me.back.length > 1; width: parent.width; value: me.useIn; choices: me.back.map(p => ({ label: p.title, value: p.port })); onChosen: v => me.inPort = v }
+    Tabs { visible: me.back.length > 1; width: parent.width; value: me.useIn; choices: me.back.map(p => ({ label: me.plain(p.title), value: p.port })); onChosen: v => me.inPort = v }
     Press { label: "Measure the Delay"; enabled: !me.s.measuring && !me.s.locked && me.useOut !== "" && me.useIn !== ""; onPressed: me.ask("audio", "measure", { out: me.useOut, "in": me.useIn }) }
 
     component Devices: Rows {
