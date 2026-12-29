@@ -18,3 +18,4 @@ One record per choice: what was asked, what was chosen, what it costs. A choice 
 | [0012](0012-plug-ins-on-their-own.md) | Plug-ins on their own |
 | [0013](0013-one-folder-for-plug-ins.md) | One folder for plug-ins |
 | [0014](0014-kalibres-themes.md) | Kalibre’s themes, and one’s own |
+| [0015](0015-sound-settings-that-are-true.md) | Sound settings that are true, and Recording Lock |

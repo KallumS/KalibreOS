@@ -11,20 +11,27 @@ Page {
     Connections { target: Bus; function onEvent(service, what, p) { if (service === "audio" && what === "changed") me.s = p } }
 
     Hint { text: "Every app shares the same sound engine, so there’s nothing to set up in each one. A device is ready as soon as it’s plugged in." }
+    // What was asked for, and what the engine is doing, when they aren't the same.
+    Words { visible: !!me.s.differs; width: parent.width; wrapMode: Text.Wrap; color: Look.warnText; text: me.s.differs || "" }
+    Switch {
+        width: parent.width; on: !!me.s.locked; label: "Recording Lock"
+        about: "Keeps the buffer and rate as they are. Changing either restarts your interface, which would leave a gap in a take. While it’s on, the buffer can’t grow if this computer struggles, so choose one with room to spare first."
+        onFlipped: v => me.ask("audio", "set_lock", { on: v })
+    }
     Part { text: "Buffer" }
     Tabs {
-        width: parent.width
+        width: parent.width; enabled: !me.s.locked; opacity: enabled ? 1 : 0.45
         value: me.s.auto ? 0 : me.s.buffer
         choices: [{ label: "Automatic", value: 0 }].concat((me.s.sizes || []).map(n => ({ label: String(n), value: n })))
         onChosen: v => me.ask("audio", "set_buffer", v ? { size: v } : { auto: true })
     }
     Hint {
-        text: (me.s.buffer ? "Now " + me.s.buffer + " samples, " + me.s.buffer_ms.toFixed(1) + " ms each way. " : "")
+        text: (me.s.buffer ? "Now " + me.s.buffer + " samples: " + me.s.buffer_ms.toFixed(1) + " ms of sound at a time. The delay you hear is longer, as your interface and its cable add their own. " : "")
               + (me.s.late ? me.s.late + " blocks have come late since this computer started. " : "")
               + "Automatic starts at 64 and goes up only when this computer can’t keep up. Smaller is quicker to answer; larger is safer with many plug-ins."
     }
     Part { text: "Rate" }
-    Tabs { width: parent.width; value: me.s.rate; choices: (me.s.rates || [44100, 48000, 88200, 96000, 192000]).map(r => ({ label: r / 1000 + " kHz", value: r })); onChosen: v => me.ask("audio", "set_rate", { rate: v }) }
+    Tabs { width: parent.width; enabled: !me.s.locked; opacity: enabled ? 1 : 0.45; value: me.s.rate; choices: (me.s.rates || [44100, 48000, 88200, 96000, 192000]).map(r => ({ label: r / 1000 + " kHz", value: r })); onChosen: v => me.ask("audio", "set_rate", { rate: v }) }
 
     component Devices: Rows {
         property var of: []

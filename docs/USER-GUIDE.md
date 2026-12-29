@@ -32,7 +32,7 @@ From the top:
 
 - **KalibreOS**: updates, installing, activity, lock, sleep, restart, turn off.
 - **The time.**
-- **Sound**: the number is the delay, in milliseconds.
+- **Sound**: the number is how long one buffer lasts, in milliseconds.
 - **AI**: a dot means an AI may use the computer.
 - **Apps**, **Explorer** (your files) and **Settings**.
 - **Your apps.** A mark at the edge means it's open. Press it to open it, or bring it to the front.
@@ -53,10 +53,14 @@ Plug an interface in and it's ready. There's no driver to install or choose, and
 
 Press **Sound** in the bar for the usual things: the buffer, which output, how loud, what's playing. **Late** counts the times sound wasn't ready when it was due; each can be a click.
 
-**The buffer** is how much sound is prepared at a time. Smaller is quicker to answer when you play; bigger is easier on the computer.
+**The buffer** is how much sound is prepared at a time. Smaller is quicker to answer when you play; bigger is easier on the computer. **One Buffer** is how long that lasts. The delay you hear, from playing a note to hearing it, is longer: sound waits for a buffer going in and another coming out, and your interface and its cable add their own. KalibreOS can't measure that yet.
 
-- **Automatic** starts at 64 samples (1.3 ms each way), goes up when the computer can't keep up, and tries smaller again once it's been quiet for ten minutes. Leave it here.
+- **Automatic** starts at 64 samples (1.3 ms of sound), goes up when the computer can't keep up, and tries smaller again once it's been quiet for ten minutes. Leave it here.
 - Choose a number, 16 to 1024, and it stays there, clicks or not.
+
+**Recording Lock** keeps the buffer and the rate as they are, whoever or whatever would change them. Switch it on before a take: changing either restarts your interface, which would leave a gap. The buffer can't grow while it's on, so choose one with room to spare first. It's off again when the computer next starts.
+
+If your interface isn't running at the rate or buffer you chose, the sound panel says so, and what to choose instead.
 
 **Settings › Sound** has the rest: the rate (48 kHz to begin with; 44.1 to 192), and every output and input with its own level and **Mute**. Press an output or input to use it for every app that hasn't chosen another.
 
@@ -252,9 +256,9 @@ Started from the stick, **KalibreOS › Install on a Drive…**.
 
 ![Settings, Install](pictures/install.png)
 
-1. Choose the drive. **All of it is erased**, Windows and all.
+1. Choose the drive. **All of it is erased**, Windows and all. One that's in use can't be chosen: restart the computer to free it.
 2. Type your name, and a password of 8 characters or more, twice.
-3. **Install…**, then **Erase and Install**.
+3. **Install…**. Check the drive's name, size and serial number against its label, then **Erase and Install**. If a drive is plugged in or taken out while you're looking, you're asked to choose again.
 4. When it says so, turn off, take the stick out, and turn on.
 
 The drive is encrypted. In most computers made since 2016 a security chip unlocks it, and you type the password once, at the lock screen. Without a chip you're asked at start-up too. **Nobody can get the password back for you.** The files on the stick stay on the stick: copy over what you want.

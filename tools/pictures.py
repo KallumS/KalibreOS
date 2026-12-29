@@ -34,7 +34,7 @@ SOUND = {
     ],
     "links": [["Browser:output_FL", "Kalibre:in_1"], ["Browser:output_FR", "Kalibre:in_2"], ["Kalibre:out_1", "interface-out:playback_1"], ["Kalibre:out_2", "interface-out:playback_2"],
               ["interface-in:capture_1", "Kalibre:in_1"], ["keyboard:out", "Kalibre:midi_in"]],
-    "buffer": 64, "buffer_ms": 1.33, "auto": True, "sizes": [16, 32, 64, 128, 256, 512, 1024], "rate": 48000, "late": 0, "load": 0.12, "routes": [],
+    "buffer": 64, "buffer_ms": 1.33, "auto": True, "sizes": [16, 32, 64, 128, 256, 512, 1024], "rate": 48000, "late": 0, "load": 0.12, "routes": [], "locked": False, "differs": None, "now": {"device": "Studio Interface", "buffer": 64, "rate": 48000, "own_rate": 48000},
 }
 SYSTEM = {
     "about": {"build": 27, "portable": True, "undone": None, "chip": True, "kernel": "6.18.70-rt", "busy": None, "updates": ""},
@@ -42,8 +42,8 @@ SYSTEM = {
         {"name": "Harbour Studio", "strength": 88, "on": True, "locked": True}, {"name": "Tidewater Guest", "strength": 61, "on": False, "locked": True}, {"name": "Quay Café", "strength": 30, "on": False, "locked": False}]},
     "bluetooth": {"there": True, "found": [{"address": "00:00:00:00:00:01", "name": "Headphones", "paired": True, "on": True}, {"address": "00:00:00:00:00:02", "name": "Page-turner Pedal", "paired": False, "on": False}]},
     "zones": {"now": "Europe/London", "all": ["Europe/London", "Europe/Paris"]},
-    "drives": [{"path": "/dev/one", "name": "Fast Drive 1000", "size": 1_000_204_886_016, "removable": False, "bus": "nvme", "holds": ["Windows"]},
-               {"path": "/dev/two", "name": "Pocket SSD", "size": 500_107_862_016, "removable": True, "bus": "usb", "holds": []}],
+    "drives": [{"id": "one", "path": "/dev/one", "serial": "FD1000-48213", "in_use": False, "name": "Fast Drive 1000", "size": 1_000_204_886_016, "removable": False, "bus": "nvme", "holds": ["Windows"]},
+               {"id": "two", "path": "/dev/two", "serial": "PS5-0077", "in_use": True, "name": "Pocket SSD", "size": 500_107_862_016, "removable": True, "bus": "usb", "holds": []}],
 }
 
 def stand_in(path, says):
@@ -98,6 +98,7 @@ def pictures(home):
         ("updates", "settings", (1180, 560), page("Updates")),
         ("activity", "settings", (1180, 610), page("Activity")),
         ("install", "settings", (1180, 700), page("Install")),
+        ("install-sure", "settings", (1180, 860), {"page": "Install", "sure": True}),
     ]
 
 def main(wanted):

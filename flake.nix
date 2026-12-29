@@ -59,7 +59,7 @@
         inputsFrom = [ self.packages.${system}.ui ];
         packages = with pkgs; [
           cargo rustc rustfmt clippy sqlite bubblewrap ffmpeg-headless imagemagick poppler-utils (python3.withPackages (p: [ p.xlib ]))
-          pipewire wireplumber dbus pulseaudio qemu zstd jq openssl
+          pipewire wireplumber dbus pulseaudio util-linux qemu zstd jq openssl
           wineWow64Packages.stable
           labwc xwayland # for tools/test-desk.py
         ];

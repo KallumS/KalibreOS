@@ -30,8 +30,23 @@ impl Buffer {
         let size = if auto { (size / 2).max(SMALLEST) } else { size };
         Buffer { size, auto, failed: 0, late: 0, since: None, changed: None }
     }
+    /// The very size it was: this service started again in the middle of a take.
+    pub fn as_it_was(size: u32, auto: bool) -> Buffer {
+        Buffer { size, ..Buffer::new(size, auto) }
+    }
     pub fn size(&self) -> u32 {
         self.size
+    }
+    /// The devices are starting again, for this size or a new rate.
+    pub fn settle(&mut self, now: Instant) {
+        self.late = 0;
+        self.since = None;
+        self.changed = Some(now);
+    }
+    /// The engine didn't take the new size.
+    pub fn stay_at(&mut self, size: u32, now: Instant) {
+        self.size = size;
+        self.settle(now);
     }
 
     /// Told once a second how many new blocks were late. Gives the new size
@@ -90,7 +105,22 @@ mod tests {
     }
 
     #[test]
+    fn a_size_the_engine_refused_isnt_the_size() {
+        let t = Instant::now();
+        let after = |s| t + Duration::from_secs(s);
+        let mut b = Buffer::new(64, true);
+        assert_eq!(b.heard(3, true, after(1)), Some(128));
+        b.stay_at(64, after(1));
+        assert_eq!(b.size(), 64);
+        assert_eq!(b.heard(3, true, after(5)), Some(128)); // and it's asked for again
+        // A new rate restarts the devices as a new size does.
+        b.settle(after(20));
+        assert_eq!(b.heard(50, true, after(21)), None);
+    }
+
+    #[test]
     fn a_bad_day_isnt_kept() {
+        assert_eq!(Buffer::as_it_was(1024, true).size(), 1024);
         assert_eq!(Buffer::new(1024, true).size(), 512);
         assert_eq!(Buffer::new(64, true).size(), 64);
         assert_eq!(Buffer::new(32, false).size(), 32);

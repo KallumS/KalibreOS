@@ -1,5 +1,5 @@
 # A PipeWire of its own, with KalibreOS's walls, a microphone and speakers that
-# aren't there. Sourced by test-sound.sh and test-asio.sh. Leaves its folder in T.
+# aren't there. Sourced by test-sound.sh, test-asio.sh and test-audio.sh. Leaves its folder in T.
 here=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); export XDG_RUNTIME_DIR=$T/run XDG_CONFIG_HOME=$T/config XDG_STATE_HOME=$T/state XDG_DATA_HOME=$T/data
 unset DBUS_SESSION_BUS_ADDRESS PIPEWIRE_REMOTE PULSE_SERVER
