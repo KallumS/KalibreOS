@@ -90,7 +90,7 @@ A line of JSON, over a Unix socket named after the service, in `$XDG_RUNTIME_DIR
 
 | Service | What it can be asked |
 |---|---|
-| `audio` | `state` `connect` `disconnect` `set_buffer` `set_rate` `set_lock` `set_default` `set_volume` `set_mute` |
+| `audio` | `state` `connect` `disconnect` `set_buffer` `set_rate` `set_lock` `measure` `set_default` `set_volume` `set_mute` |
 | `apps` | `list` `open` `open_file` `running` `close` `add` `remove` `plugins` |
 | `permit` | `list` `of` `set` `forget` `ask` `pending` `answer` |
 | `index` | `kinds` `of_kind` `groups` `connected` `in_folder` `about` `search` `preview` `correct` `status` `scan` |

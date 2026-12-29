@@ -16,7 +16,7 @@ wait $b || { bad=1; echo "SOUND"; cat "$T/sound"; }
 tools/test-asio.sh > "$T/asio" 2>&1 || { bad=1; echo "ASIO"; cat "$T/asio"; }
 wait $d || { bad=1; echo "THE DESK"; cat "$T/desk"; }
 grep -hE "^test result|tests passed" "$T"/{services,ui}; grep -c '^ok' "$T/sound" | sed 's/$/ of the sound walls hold/'
-grep -c '^ok' "$T/audio" | sed 's/$/ of 11 for the sound service/'
+grep -c '^ok' "$T/audio" | sed 's/$/ of 14 for the sound service/'; grep 'a cable of' "$T/audio"
 grep -c '^ok' "$T/desk" | sed 's/$/ of 7 for the desk/'
 grep -c '^ok' "$T/asio" | sed 's/$/ of 3 for ASIO/'
 [ $bad = 0 ] && echo "All good."

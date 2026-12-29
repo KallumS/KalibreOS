@@ -11,7 +11,7 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 | System-wide low-latency engine | Made | PipeWire from 64 samples, automatic. One buffer that size lasts 1.3 ms at 48 kHz; the whole delay, in and out through an interface, is longer and **hasn't been measured**. |
 | Settings that are what they say | Done | The rate and buffer are kept only once the engine has them, and the sound panel says when a device runs at something else. Tried against a real PipeWire, with no real interface. |
 | Recording Lock | Done | Switched on by hand. It doesn't know by itself that you're recording, and other work (looking through files, updates) isn't held back by it. |
-| Measured delay, in and out | **Not** | |
+| Measured delay, in and out | Made | With a cable, in Settings › Sound. Right to the sample over software cables of a known length, at every build; **no real interface has been measured yet**. |
 | ASIO's equal | Done | One graph for all; an interface's channels straight through. A Windows app is made to play by ASIO at every build, at the engine's own 64 samples. 64-bit apps only. |
 | Sample-accurate sound between apps | Done | Connections, remembered and made again. |
 | Universal MIDI, MIDI 2.0 | Made | In the kernel, the sequencer and PipeWire. Few apps speak it yet. |
