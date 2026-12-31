@@ -16,6 +16,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      # A computer only ever takes updates proved by the key in the build it
+      # has: one released without a key could never be updated.
+      - name: A release can be updated
+        if: startsWith(github.ref, 'refs/tags/build-')
+        env:
+          KOS_SIGNING_KEY: ${{ secrets.KOS_SIGNING_KEY }}
+        run: |
+          [ -s system/updates.pub ] && [ -n "$KOS_SIGNING_KEY" ] || { echo "::error::There's no key for updates, so this can't be released. Run tools/new-signing-key.sh once and follow what it says."; exit 1; }
       - uses: cachix/install-nix-action@v31
       - name: Let walls be built inside walls
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
@@ -25,7 +33,7 @@ jobs:
           sudo prlimit --pid $$ --memlock=unlimited:unlimited --rtprio=95:95
           nix develop -c tools/test.sh
       # Colours and pages, to look at: they can only be drawn where Qt is.
-      - run: nix develop -c tools/pictures.py appearance theme-creator silver-lagoon desk
+      - run: nix develop -c tools/pictures.py appearance theme-creator silver-lagoon desk panel-sound sound install install-sure
       - uses: actions/upload-artifact@v4
         with:
           name: pictures
@@ -34,6 +42,10 @@ jobs:
             docs/pictures/theme-creator.png
             docs/pictures/silver-lagoon.png
             docs/pictures/desk.png
+            docs/pictures/panel-sound.png
+            docs/pictures/sound.png
+            docs/pictures/install.png
+            docs/pictures/install-sure.png
       - name: The whole system can be made
         run: nix eval --raw .#nixosConfigurations.kalibreos.config.system.build.toplevel.drvPath
 
@@ -65,7 +77,7 @@ jobs:
           du -sh ~/slow
 
   image:
-    needs: slow
+    needs: [slow, checks]   # nothing goes out that a check has failed
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
@@ -122,7 +134,7 @@ jobs:
           nix shell nixpkgs#zstd nixpkgs#jq nixpkgs#openssl -c tools/release.sh system-made "$(ls image-made/*.raw)" out "$N" "Build $N"
           ls -lh out
           # Proved the way a computer will, before anyone can get it.
-          if [ -e out/release.json ]; then $(nix build path:.#services --no-link --print-out-paths)/bin/kos-system prove out "$(cat system/updates.pub)"; fi
+          if [ -e out/release.json ] || [[ "$GITHUB_REF" == refs/tags/build-* ]]; then $(nix build path:.#services --no-link --print-out-paths)/bin/kos-system prove out "$(cat system/updates.pub)"; fi
       - uses: actions/upload-artifact@v4
         if: ${{ !startsWith(github.ref, 'refs/tags/build-') }}
         with:

@@ -64,34 +64,58 @@ pub fn plan(disk: &str, system: &str, tpm: bool) -> Vec<Step> {
 }
 
 /// How the drives are asked for: as a tree, so each says what's on it.
-pub const LSBLK: [&str; 5] = ["--json", "--bytes", "--tree=PATH", "--output", "PATH,TYPE,SIZE,RO,RM,TRAN,MODEL,LABEL,MOUNTPOINTS"];
+pub const LSBLK: [&str; 5] = ["--json", "--bytes", "--tree=PATH", "--output", "PATH,TYPE,SIZE,RO,RM,TRAN,MODEL,SERIAL,WWN,DISK-SEQ,LABEL,MOUNTPOINTS"];
+
+/// Which drive this is, whatever it's called today. “/dev/sdb” is only a
+/// place: take one drive out, put another in, and the second gets the first's.
+/// The serial number and WWN are the drive's own. Some sticks have neither, so
+/// there's also the number Linux gives each drive as it's plugged in, never
+/// used twice before the computer restarts.
+fn identity(d: &Value) -> String {
+    json!([d["path"], d["wwn"], d["serial"], d["disk-seq"], d["model"], d["size"]]).to_string()
+}
+
+/// Anything on it that's in use, all the way down: a folder, or swap.
+fn mounted(d: &Value, what: &dyn Fn(&str) -> bool) -> bool {
+    let here = |m: &Value| m.as_str().is_some_and(|m| !m.is_empty() && what(m));
+    here(&d["mountpoint"]) || d["mountpoints"].as_array().is_some_and(|m| m.iter().any(here)) || d["children"].as_array().is_some_and(|c| c.iter().any(|c| mounted(c, what)))
+}
 
 /// Drives KalibreOS could go on. The one it's running from isn't offered; if
-/// it can't be told which that is, none are.
+/// it can't be told which that is, none are. One that's in use for something
+/// else is shown, and says so, but `check` refuses it.
 pub fn drives(lsblk: &Value) -> Vec<Value> {
-    fn in_use(d: &Value) -> bool {
-        let here = |m: &Value| m.as_str().is_some_and(|m| m == "/" || m == "/boot" || m == "/nix/store");
-        here(&d["mountpoint"]) || d["mountpoints"].as_array().is_some_and(|m| m.iter().any(here)) || d["children"].as_array().is_some_and(|c| c.iter().any(in_use))
-    }
+    let ours = |d: &Value| mounted(d, &|m| m == "/" || m == "/boot" || m == "/nix/store");
     let all = lsblk["blockdevices"].as_array().cloned().unwrap_or_default();
-    if !all.iter().any(|d| d["type"] == "disk" && in_use(d)) {
+    if !all.iter().any(|d| d["type"] == "disk" && ours(d)) {
         return vec![];
     }
     all.iter()
-        .filter(|d| d["type"] == "disk" && !d["path"].as_str().unwrap_or("").starts_with("/dev/zram") && d["ro"] != json!(true) && d["size"].as_u64().unwrap_or(0) >= 16_000_000_000 && !in_use(d))
+        .filter(|d| d["type"] == "disk" && !d["path"].as_str().unwrap_or("").starts_with("/dev/zram") && d["ro"] != json!(true) && d["size"].as_u64().unwrap_or(0) >= 16_000_000_000 && !ours(d))
         .map(|d| {
             let model = d["model"].as_str().unwrap_or("").trim();
-            json!({"path": d["path"], "name": if model.is_empty() { "Drive" } else { model }, "size": d["size"], "removable": d["rm"], "bus": d["tran"],
+            json!({"id": identity(d), "in_use": mounted(d, &|_| true), "serial": d["serial"].as_str().map(str::trim).filter(|s| !s.is_empty()),
+                   "path": d["path"], "name": if model.is_empty() { "Drive" } else { model }, "size": d["size"], "removable": d["rm"], "bus": d["tran"],
                    "holds": d["children"].as_array().into_iter().flatten().filter_map(|c| c["label"].as_str()).collect::<Vec<_>>()})
         })
         .collect()
 }
 
-/// Said before anything is touched.
-pub fn check(disk: &str, password: &str, name: &str, drives: &[Value]) -> Result<()> {
-    if !drives.iter().any(|d| d["path"] == json!(disk)) {
-        return Err(Fault(format!("“{disk}” can’t be installed on. Choose a drive from the list.")));
+/// The drive that was chosen, if it's still there and nothing is using it.
+pub fn find<'a>(id: &str, drives: &'a [Value]) -> Result<&'a Value> {
+    let d = drives.iter().find(|d| d["id"] == json!(id)).ok_or("That drive isn’t there any more, so nothing was erased. Choose a drive from the list.")?;
+    if d["in_use"] != json!(false) {
+        return Err(in_use(d));
     }
+    Ok(d)
+}
+
+pub fn in_use(d: &Value) -> Fault {
+    Fault(format!("“{}” is in use, so nothing was erased. Restart the computer, then try again.", d["name"].as_str().unwrap_or("The drive")))
+}
+
+/// Said before anything is touched.
+pub fn check(password: &str, name: &str) -> Result<()> {
     if password.chars().count() < 8 {
         return Err("The password needs at least 8 characters. It’s what keeps your work yours.".into());
     }
@@ -118,9 +142,10 @@ mod tests {
         let d = drives(&l);
         assert_eq!(d.len(), 1);
         assert_eq!((d[0]["name"].as_str(), d[0]["holds"][0].as_str()), (Some("Fast One"), Some("Windows")));
-        assert!(check("/dev/nvme0n1", "long enough", "Kallum", &d).is_ok());
-        assert!(check("/dev/sda", "long enough", "Kallum", &d).is_err());
-        assert!(check("/dev/nvme0n1", "short", "Kallum", &d).is_err());
+        assert_eq!(find(d[0]["id"].as_str().unwrap(), &d).unwrap()["path"], "/dev/nvme0n1");
+        assert!(find("/dev/sda", &d).is_err());
+        assert!(check("long enough", "Kallum").is_ok());
+        assert!(check("short", "Kallum").is_err());
         // As lsblk gives it when it isn't asked for a tree: nothing says which
         // drive "/" is on, so nothing can be offered. (The stick once was.)
         let flat = json!({"blockdevices": [
@@ -130,6 +155,49 @@ mod tests {
             {"path": "/dev/nvme0n1", "type": "disk", "size": 25_769_803_776u64, "ro": false, "mountpoints": [null]}]});
         assert_eq!(drives(&flat), Vec::<Value>::new());
         assert!(LSBLK.contains(&"--tree=PATH"));
+    }
+
+    /// The stick it's running from, and one more drive.
+    fn with(drive: Value) -> Vec<Value> {
+        drives(&json!({"blockdevices": [{"path": "/dev/sda", "type": "disk", "size": 64_000_000_000u64, "children": [{"mountpoints": ["/"]}]}, drive]}))
+    }
+
+    #[test]
+    fn another_drive_in_the_same_place_isnt_the_one_chosen() {
+        let drive = |serial: Value, seq: u64| with(json!({"path": "/dev/sdb", "type": "disk", "size": 64_000_000_000u64, "ro": false, "model": "Stick", "serial": serial, "wwn": null, "disk-seq": seq}));
+        let chosen = drive(json!("AAA"), 9);
+        let id = chosen[0]["id"].as_str().unwrap();
+        assert_eq!(chosen[0]["serial"], "AAA");
+        assert!(find(id, &chosen).is_ok());
+        assert!(find(id, &drive(json!("BBB"), 9)).is_err());
+        assert!(find(id, &[]).is_err());
+        // Two of the cheapest sticks, alike in everything they say.
+        let chosen = drive(Value::Null, 9);
+        assert!(find(chosen[0]["id"].as_str().unwrap(), &drive(Value::Null, 10)).is_err());
+        // Its place alone was once enough.
+        assert!(find("/dev/sdb", &chosen).is_err());
+    }
+
+    #[test]
+    fn a_drive_in_use_is_never_erased() {
+        for at in ["/run/media/me/Takes", "[SWAP]"] {
+            // As it is, and behind encryption.
+            for children in [json!([{"mountpoints": [null, at]}]), json!([{"mountpoints": [null], "children": [{"mountpoints": [at]}]}])] {
+                let d = with(json!({"path": "/dev/sdb", "type": "disk", "size": 64_000_000_000u64, "ro": false, "model": "Takes", "children": children}));
+                assert_eq!(d[0]["in_use"], true, "{at}");
+                assert!(find(d[0]["id"].as_str().unwrap(), &d).unwrap_err().0.contains("is in use"));
+            }
+        }
+    }
+
+    #[test]
+    fn lsblk_can_say_all_thats_asked_of_it() {
+        if kos_bus::on_path("lsblk") {
+            // With nothing to list it may still complain; not of what's asked.
+            if let Err(e) = kos_bus::run("lsblk", &LSBLK) {
+                assert!(!e.0.contains("column") && !e.0.contains("option"), "{e}");
+            }
+        }
     }
 
     #[test]

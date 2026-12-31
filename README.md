@@ -17,6 +17,6 @@ An operating system for making sound. It runs from a thumb stick on any PC, or l
 
 **Getting it:** [docs/INSTALL.md](docs/INSTALL.md). **Using it:** [docs/USER-GUIDE.md](docs/USER-GUIDE.md). **Changing it:** [docs/DEVELOPING.md](docs/DEVELOPING.md). **Everything written about it:** [docs/](docs/README.md). **What's done and what isn't:** [docs/FEATURES.md](docs/FEATURES.md).
 
-It's young. Try it from a stick before you trust it with a drive, and keep copies of your work elsewhere.
+It's young, and nothing in it has been measured on real hardware yet. Try it from a stick before you trust it with a drive, and keep copies of your work elsewhere.
 
 GPL v3. Linux, NixOS, PipeWire, labwc, Qt and Wine do the deep work, each under its own licence.

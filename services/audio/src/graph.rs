@@ -100,6 +100,14 @@ impl Graph {
         self.ports.iter().find(|(_, p)| self.full_name(p).as_deref() == Some(name)).map(|(i, p)| (*i, p))
     }
 
+    /// A device's name, and whether it's the output in use; None for an app.
+    pub fn device(&self, id: u64) -> Option<(&str, bool)> {
+        let n = self.nodes.get(&id)?;
+        let device = ["output", "input", "both"].iter().any(|k| n["kind"] == *k);
+        let chosen = self.defaults.get("default.audio.sink").is_some_and(|d| n["name"] == d.as_str());
+        device.then(|| (n["title"].as_str().unwrap_or("The device"), chosen))
+    }
+
     /// Both ends are here, and they aren't joined.
     pub fn can_join(&self, from: &str, to: &str) -> bool {
         match (self.port(from), self.port(to)) {

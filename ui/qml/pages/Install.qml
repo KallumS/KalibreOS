@@ -6,11 +6,25 @@ Page {
     id: me
     property var drives: null
     property string drive: ""
-    property var chosen: (drives || []).find(d => d.path === drive)
+    property var chosen: (drives || []).find(d => d.id === drive && !d.in_use)
     property bool sure: false
+    property bool changed: false // the drives did, while it was being asked
+    property string seen: ""
     property var progress: null
     property bool done: false
-    function load() { ask("system", "drives", {}, r => drives = r) }
+    function load() { ask("system", "drives", {}, r => take(r)) }
+    // A drive came or went: what was about to be erased has to be chosen again.
+    function take(r) {
+        const now = JSON.stringify(r)
+        if (now === seen) return
+        seen = now
+        drives = r
+        if (sure) { sure = false; changed = true; drive = "" }
+        if (!chosen) drive = ""
+        // For looking at the last question: {"page": "Install", "sure": true}.
+        if (Desk.rendering && Desk.show && Desk.show.sure && r.length) { drive = r[0].id; sure = true }
+    }
+    Timer { interval: 2000; repeat: true; running: !me.progress && !me.done; onTriggered: Bus.call("system", "drives", {}, r => { if (r && !me.progress) me.take(r) }) }
     function size(n) { return n >= 1e12 ? (n / 1e12).toFixed(1) + " TB" : Math.round(n / 1e9) + " GB" }
     Component.onCompleted: load()
     Connections { target: Bus; function onEvent(service, what, p) { if (service === "system" && what === "progress") me.progress = p.part < 1 ? p : null } }
@@ -19,8 +33,9 @@ Page {
     Rows {
         Repeater {
             model: me.drives || []
-            Row2 { required property var modelData; width: parent.width; height: Look.px(50); icon: "drive"; title: modelData.name; side: me.size(modelData.size); under: (modelData.removable ? "Plugged in" : "Inside this computer") + (modelData.holds.length ? "  ·  Holds " + modelData.holds.join(", ") : "")
-                on: me.drive === modelData.path; onPressed: { me.drive = modelData.path; me.sure = false } }
+            Row2 { required property var modelData; width: parent.width; height: Look.px(50); icon: "drive"; title: modelData.name; side: me.size(modelData.size); enabled: !modelData.in_use
+                under: modelData.in_use ? "In use, so it can’t be erased. Restart the computer to free it." : (modelData.removable ? "Plugged in" : "Inside this computer") + (modelData.holds.length ? "  ·  Holds " + modelData.holds.join(", ") : "")
+                on: me.drive === modelData.id; onPressed: { me.drive = modelData.id; me.sure = false; me.changed = false } }
         }
     }
     Hint { visible: !!me.drives && me.drives.length === 0; text: "No drive to install on was found. It needs 16 GB or more, and can’t be the one you’re running from." }
@@ -30,6 +45,7 @@ Page {
     Field { id: pw; width: Look.px(320); hint: "Password, 8 characters or more"; secret: true }
     Field { id: again; width: Look.px(320); hint: "The password again"; secret: true }
     Hint { text: "The password unlocks the drive and the screen. If this computer has a security chip, the chip unlocks the drive when nothing’s been tampered with. There’s no way in without one or the other: keep the password somewhere safe." }
+    Words { visible: me.changed; width: parent.width; wrapMode: Text.Wrap; color: Look.warnText; text: "A drive was plugged in or taken out, so nothing was erased. Choose the drive again." }
     // Why it can't be pressed yet.
     Hint {
         visible: text !== "" && !me.sure && !me.progress && !me.done
@@ -40,9 +56,14 @@ Page {
     Press {
         visible: !me.sure && !me.progress && !me.done
         label: "Install…"; enabled: me.drive !== "" && name.text !== "" && pw.text.length >= 8 && pw.text === again.text
-        onPressed: me.sure = true
+        onPressed: { me.changed = false; me.sure = true }
     }
-    Words { visible: me.sure; width: parent.width; wrapMode: Text.Wrap; color: Look.warnText; text: me.chosen ? "Everything on “" + me.chosen.name + "” (" + me.size(me.chosen.size) + ") will be erased. This can’t be undone." : "" }
+    Words { visible: me.sure; width: parent.width; wrapMode: Text.Wrap; color: Look.warnText; text: me.chosen ? "Everything on this drive will be erased. This can’t be undone." : "" }
+    Rows {
+        visible: me.sure
+        Row2 { width: parent.width; height: Look.px(50); icon: "drive"; title: me.chosen ? me.chosen.name : ""; side: me.chosen ? me.size(me.chosen.size) : ""
+            under: me.chosen ? (me.chosen.serial ? "Serial number " + me.chosen.serial : "It gives no serial number") + "  ·  " + (me.chosen.removable ? "Plugged in" : "Inside this computer") : "" }
+    }
     Row {
         visible: me.sure; spacing: Look.px(8)
         Press { label: "Cancel"; onPressed: me.sure = false }

@@ -2,6 +2,20 @@
 
 Newest first. KalibreOS is numbered by build.
 
+## The next build
+
+- **Recording Lock**, in the sound panel and Settings › Sound: the buffer and rate stay as they are during a take.
+- **Installing asks about the drive by name, size and serial number.**
+- The sound panel says when an interface isn't running at the rate or buffer you chose.
+- What was called the delay is now called what it is: how long one buffer lasts. The delay you hear is longer.
+
+**Mended**
+
+- **Installing could have erased the wrong drive**, if the one chosen was taken out and another put in its place. A drive in use for something else could be chosen too.
+- A rate or buffer the sound engine refused was shown as if it had been set.
+- The automatic buffer missed clicks when an app closed at the same moment, and all of them in a song playing by JACK's transport.
+- A build could be released with a failed check, or with no key for updates.
+
 ## Build 41
 
 - **Kalibre 1.1.0**, from its working branch (d0be1b7), as it isn't released yet: its Theme Manager, twenty themes, and instruments that come in with a DAWproject.

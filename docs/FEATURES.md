@@ -1,6 +1,6 @@
 # What's done, and what isn't
 
-**Done**: made, and checked by a test or by using it. **Made**: written and put in the system, but not yet tried on a real computer. **Partly**: some of it. **Not**: none of it. **Tried**: done from end to end in a virtual computer, not yet a real one.
+**Done**: made, and checked by a test at every build or by using it, in a virtual computer. Not proof that it works on yours. **Made**: written and put in the system, but not yet tried on a real computer. **Partly**: some of it. **Not**: none of it. **Tried**: done from end to end in a virtual computer, not yet a real one.
 
 KalibreOS has been built and tried on machines with no sound card, no graphics card and no thumb stick. **Nothing here has been measured on real hardware yet**, latency included.
 
@@ -8,7 +8,10 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 
 | Asked for | | |
 |---|---|---|
-| System-wide low-latency engine | Made | PipeWire from 64 samples (1.3 ms at 48 kHz), automatic. What your interface manages has to be tried. |
+| System-wide low-latency engine | Made | PipeWire from 64 samples, automatic. One buffer that size lasts 1.3 ms at 48 kHz; the whole delay, in and out through an interface, is longer and **hasn't been measured**. |
+| Settings that are what they say | Done | The rate and buffer are kept only once the engine has them, and the sound panel says when a device runs at something else. Tried against a real PipeWire, with no real interface. |
+| Recording Lock | Done | Switched on by hand. It doesn't know by itself that you're recording, and other work (looking through files, updates) isn't held back by it. |
+| Measured delay, in and out | **Not** | |
 | ASIO's equal | Done | One graph for all; an interface's channels straight through. A Windows app is made to play by ASIO at every build, at the engine's own 64 samples. 64-bit apps only. |
 | Sample-accurate sound between apps | Done | Connections, remembered and made again. |
 | Universal MIDI, MIDI 2.0 | Made | In the kernel, the sequencer and PipeWire. Few apps speak it yet. |
@@ -24,7 +27,8 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 | Every app sandboxed | Done | Flathub's and containers have their own walls. Windows and other X11 apps could watch each other (0007). |
 | Explicit permissions | Done | Files, microphone, camera, network. |
 | No recording without permission | Done | Checked by attacking it at every build. |
-| Verified updates | Done | Signed, checked, older builds refused. **Needs your key**: see below. |
+| Verified updates | Made | **Off until your key is made**: see below. Signed, checked, older builds refused. No update has reached a real computer. |
+| Installing on the right drive | Done | Known by its serial number, not its place, and looked at again as it's taken. One in use is refused. The checks are tested; the whole of it hasn't been done again in a virtual computer since. |
 | Automatic going back | Tried | A broken update was tried three times, then the build before came back by itself. |
 | Hardware-backed encryption | Tried | On an installed drive: LUKS2 and the TPM. A stick isn't encrypted. Without a TPM, the password is asked for at start-up as well as at the lock screen. |
 | Reproducible configurations | Done | |
@@ -77,4 +81,4 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 
 ## Yours to do
 
-- **The key for updates.** Run `tools/new-signing-key.sh` once and follow what it says. Until then builds are made, but computers can't update to them.
+- **The key for updates.** Run `tools/new-signing-key.sh` once and follow what it says. Until then builds are made, but can't be released, and computers can't update to them. **A computer with Build 41 or older on it has no key, so it can never update itself**: write the first build with one to the stick, or install it again.
