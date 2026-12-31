@@ -72,14 +72,16 @@ Rectangle {
                         Words { text: parent.value; bold: true; points: 16 }
                     }
                     Read { label: "Buffer"; value: s.buffer || "—" }
-                    Read { label: "Delay"; value: s.buffer_ms !== undefined ? s.buffer_ms.toFixed(1) + " ms" : "—" }
+                    Read { label: "One Buffer"; value: s.buffer_ms !== undefined ? s.buffer_ms.toFixed(1) + " ms" : "—" }
                     Read { label: "Load"; value: Math.round((s.load || 0) * 100) + "%" }
                     Read { label: "Late"; value: s.late || 0 }
                 }
             }
+            Words { visible: !!s.differs; width: parent.width; wrapMode: Text.Wrap; color: Look.warnText; text: s.differs || "" }
+            Switch { width: parent.width; on: !!s.locked; label: "Recording Lock"; about: "Keeps the buffer and rate as they are during a take."; onFlipped: v => me.desk.ask("audio", "set_lock", { on: v }) }
             Part { text: "Buffer" }
             Tabs {
-                width: parent.width
+                width: parent.width; enabled: !s.locked; opacity: enabled ? 1 : 0.45
                 value: s.auto ? 0 : s.buffer
                 choices: [{ label: "Automatic", value: 0 }].concat((s.sizes || []).map(n => ({ label: String(n), value: n })))
                 onChosen: v => me.desk.ask("audio", "set_buffer", v ? { size: v } : { auto: true })

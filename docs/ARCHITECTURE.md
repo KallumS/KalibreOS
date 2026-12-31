@@ -45,7 +45,9 @@ Linux programs and plug-ins made elsewhere expect libraries in places NixOS hasn
 Every app, whatever it speaks, becomes a node in PipeWire's graph. Each cycle, the device's interrupt wakes the graph, every node runs once, in order, and the result goes out: apps joined to one another are in time to the sample, with nothing added.
 
 - Priorities, highest first: sound's interrupts (90), PipeWire (88), an app's own sound threads (below 80), everything else. An app's sound thread that never rests for half a minute is stopped; sooner could be only a song too heavy for the buffer, which grows by itself.
-- The buffer is `kos-audio`'s (`buffer.rs`): from 64 samples, doubled when blocks come late, tried smaller after ten quiet minutes.
+- The buffer is `kos-audio`'s (`buffer.rs`): from 64 samples, doubled when blocks come late, tried smaller after ten quiet minutes. Recording Lock stops it.
+- A rate or buffer is asked for, read back, then kept. PipeWire says nothing when it won't use one, so what it's really running at is read from `pw-top` each second (`top.rs`) and any difference is shown ([0015](decisions/0015-sound-settings-that-are-true.md)).
+- The real delay is measured by one recorder with two sides: the hiss as sent, and as it comes back by a cable (`measure.rs`). Never time it by two programs' clocks. An AI isn't offered it, as it makes a noise and listens.
 - Three doors: `pipewire-0` (KalibreOS's own), `kalibre/sound-record`, `kalibre/sound-play`. An app is given one of the last two, and PipeWire knows what it may do by which it came through. `system/audio/play-only.lua` holds that wall and `tools/test-sound.sh` attacks it.
 
 ## How it starts, updates and goes back
@@ -59,7 +61,9 @@ An update is a new system beside the old one. It's signed (Ed25519), every part'
 - `sandbox.rs`: never hand an app one of KalibreOS's own sockets. Opening a file in an app gives it that file, not its folder.
 - A program you double-click in the Explorer is added, then opened. An AI's `open_file` won't do that: only the Explorer sends `add`.
 - A window that doesn't say what kind it is fills the desk (`system/desk/rc.xml`). Kalibre's is one. `tools/test-desk.py` holds the rules.
+- The bar stays hidden until it's pinned to its edge (`Bar.qml`). Shown before, it's the whole screen for an instant, and every open window is squeezed to nothing.
 - The Wayland door apps get (`kalibre/window`) marks them as apps. The real one lets a program watch the screen and type.
 - `kos-index` reads files that could be made to attack it, so it does so inside walls with no network (`open.rs`).
+- A drive is its serial number, not `/dev/sdb`: that name goes to whatever is plugged in next. `hold` in `kos-system` opens the drive before it looks at it again, so its place can't be given away.
 - `kos-system`'s words from outside (names, drives, addresses) are checked before they're near a command. Passwords go in by a pipe, except to `nmcli`.
 - `/boot` is found from the drive that was started, never by its name: with a stick in, there are two called KALIBRE-BOOT.

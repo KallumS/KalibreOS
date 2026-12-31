@@ -25,13 +25,14 @@ You need a Linux computer, or a container, with [Nix](https://nixos.org/download
 | `nix develop -c tools/test.sh` | Every check. A few minutes |
 | `cd services && nix develop .. -c cargo test -p kos-audio` | One service |
 | `tools/test-sound.sh` | Attacks the walls round sound: tries to record without permission |
+| `tools/test-audio.sh` | Sets the rate and buffer in a real PipeWire, and sees whether what's said is true |
 | `tools/test-ai.py` | Lets an AI in and opens an app, with the real services |
 | `tools/test-asio.sh` | Plays from a Windows app by ASIO |
-| `tools/test-desk.py` | How windows open, and whether an AI's clicks reach them |
+| `tools/test-desk.py` | How windows open, whether an AI's clicks reach them, and whether they make room for the bar |
 
 Run the tools inside `nix develop`. A bug gets a test that fails first.
 
-**See it.** `kos-ui render PART OUT.png [WIDTHxHEIGHT] [JSON]` draws any window to a file, with no desk. Look after every change, in Porcelain and at 150% too.
+**See it.** `kos-ui render PART OUT.png [WIDTHxHEIGHT] [JSON]` draws any window to a file, with no desk. Look after every change, in Silver Lagoon and at 150% too.
 
 **The guide's pictures** are drawn again by `nix develop -c tools/pictures.py`, on the made-up musician's files from `tools/demo_home.py`. Name some to draw only those.
 
@@ -73,7 +74,7 @@ Music = "Your samples are kept there."
 
 **A page in Settings.** `ui/qml/pages/NAME.qml`, and a line in `pages` in `ui/qml/Settings.qml`.
 
-**A theme.** A line in `themes` in `ui/host/look.cpp`. The test refuses one whose words read at less than 7:1. [COLOUR.md](COLOUR.md)
+**A theme.** A line in `builtIn()` in `ui/host/themes.cpp`, always at the end, and the same one in Kalibre. The test refuses one whose words read at less than 7:1. [COLOUR.md](COLOUR.md)
 
 **Something an AI can do.** An entry in `TOOLS` and its work in `use_tool`, both in `services/mcp/src/tools.rs`. If it changes or reveals anything, it's `Asking`.
 
@@ -90,7 +91,7 @@ A line of JSON, over a Unix socket named after the service, in `$XDG_RUNTIME_DIR
 
 | Service | What it can be asked |
 |---|---|
-| `audio` | `state` `connect` `disconnect` `set_buffer` `set_rate` `set_default` `set_volume` `set_mute` |
+| `audio` | `state` `connect` `disconnect` `set_buffer` `set_rate` `set_lock` `measure` `set_default` `set_volume` `set_mute` |
 | `apps` | `list` `open` `open_file` `running` `close` `add` `remove` `plugins` |
 | `permit` | `list` `of` `set` `forget` `ask` `pending` `answer` |
 | `index` | `kinds` `of_kind` `groups` `connected` `in_folder` `about` `search` `preview` `correct` `status` `scan` |
@@ -112,7 +113,7 @@ Put a program with the service's name in `/var/lib/kalibre/parts`, as the admini
 
 Every push that touches more than words is checked by GitHub, made into an image, started in a virtual computer, and kept for 14 days under **Actions › Build › the run › Artifacts**, as `KalibreOS-NUMBER`.
 
-A tag `build-NUMBER` makes a **release**: the image, and the signed update that computers with KalibreOS on them fetch. It needs the key, made once by `tools/new-signing-key.sh`.
+A tag `build-NUMBER` makes a **release**: the image, and the signed update that computers with KalibreOS on them fetch. It needs every check to pass, and the key, made once by `tools/new-signing-key.sh`: without either there's no release.
 
 ## Keeping these pages true
 

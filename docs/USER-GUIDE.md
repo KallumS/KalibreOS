@@ -32,7 +32,7 @@ From the top:
 
 - **KalibreOS**: updates, installing, activity, lock, sleep, restart, turn off.
 - **The time.**
-- **Sound**: the number is the delay, in milliseconds.
+- **Sound**: the number is how long one buffer lasts, in milliseconds.
 - **AI**: a dot means an AI may use the computer.
 - **Apps**, **Explorer** (your files) and **Settings**.
 - **Your apps.** A mark at the edge means it's open. Press it to open it, or bring it to the front.
@@ -53,10 +53,25 @@ Plug an interface in and it's ready. There's no driver to install or choose, and
 
 Press **Sound** in the bar for the usual things: the buffer, which output, how loud, what's playing. **Late** counts the times sound wasn't ready when it was due; each can be a click.
 
-**The buffer** is how much sound is prepared at a time. Smaller is quicker to answer when you play; bigger is easier on the computer.
+**The buffer** is how much sound is prepared at a time. Smaller is quicker to answer when you play; bigger is easier on the computer. **One Buffer** is how long that lasts. The delay you hear, from playing a note to hearing it, is longer: sound waits for a buffer going in and another coming out, and your interface and its cable add their own. It can be [measured](#the-real-delay).
 
-- **Automatic** starts at 64 samples (1.3 ms each way), goes up when the computer can't keep up, and tries smaller again once it's been quiet for ten minutes. Leave it here.
+- **Automatic** starts at 64 samples (1.3 ms of sound), goes up when the computer can't keep up, and tries smaller again once it's been quiet for ten minutes. Leave it here.
 - Choose a number, 16 to 1024, and it stays there, clicks or not.
+
+**Recording Lock** keeps the buffer and the rate as they are, whoever or whatever would change them. Switch it on before a take: changing either restarts your interface, which would leave a gap. The buffer can't grow while it's on, so choose one with room to spare first. It's off again when the computer next starts.
+
+If your interface isn't running at the rate or buffer you chose, the sound panel says so, and what to choose instead.
+
+### The real delay
+
+**Settings › Sound › Delay** measures how long sound takes to go out through your interface and come back in. That's also how long after you play or sing you hear it back through an app.
+
+1. Turn your speakers and headphones right down.
+2. On the interface, switch off **direct monitoring** and **phantom power** (48V). With a cable from an output to an input, direct monitoring can howl.
+3. Join an output to an input with a cable, and choose those two in Settings.
+4. Close other music apps, then press **Measure the Delay**. Five short bursts of hiss are played.
+
+It's kept for that interface, buffer and rate. Choose another buffer and measure again to compare them. What the input hears is thrown away as soon as it's been measured.
 
 **Settings › Sound** has the rest: the rate (48 kHz to begin with; 44.1 to 192), and every output and input with its own level and **Mute**. Press an output or input to use it for every app that hasn't chosen another.
 
@@ -154,9 +169,11 @@ Type what you'd say: “drum loop 96”, “invoice June”.
 
 ## 7. Kalibre and plug-ins
 
-![Kalibre on the desk](pictures/kalibre.png)
+![Kalibre 1.0.0 as it opens](pictures/kalibre.png)
 
 Kalibre is in the bar. The first time, it asks for your microphone, network and Music folder. Say **Allow** to all three, or it can't record or save there.
+
+It then asks where your samples are: **Choose Folders…**, or **Not Now**. Behind that is its start screen: **New Project…**, **Open…**, or **Close** for an empty song. Untick **Show at Start** to skip it.
 
 Drag plug-ins into **Plug-ins** in the Explorer: into **VST3**, **CLAP** or **LV2**, by kind. They must be made for Linux. Then in Kalibre choose **File › Settings › Plug-in Manager…** and press **Scan for New Plug-ins**.
 
@@ -211,9 +228,15 @@ For Bluetooth, put the device in its pairing mode, then **Settings › Bluetooth
 
 ## 11. Making it yours
 
-**Settings › Appearance**: 11 themes, text from 100% to 200%, and whether things fade. Apps follow the theme from when they're next opened.
+**Settings › Appearance**: 20 themes, text from 100% to 200%, and whether things fade. Click a theme to use it. Apps are told whether it's light or dark when they're next opened. Kalibre has the same themes, chosen in its own View menu.
 
-| ![Settings, Appearance](pictures/appearance.png) | ![The Explorer in Porcelain, the light theme](pictures/porcelain.png) |
+**Make your own.** Click the theme that's nearest, then **New Theme…**. Choose a part on the left (Window, Panels, Buttons, Highlight…), then pick its colour from the square and the strip, or type its code. Settings shows it as you go; everything else follows when you click **Save**. Words always stay readable: a shade that would hide them is moved a little. **Edit…** and **Delete…** are for your own themes only.
+
+![Making a theme](pictures/theme-creator.png)
+
+Each is a file ending in `.kalibretheme`, in `~/.local/share/kalibre/Themes`. A theme made in Kalibre on any computer works here once its file is in that folder.
+
+| ![Settings, Appearance](pictures/appearance.png) | ![The Explorer in Silver Lagoon, a light theme](pictures/silver-lagoon.png) |
 |---|---|
 
 **Settings › Keyboard and Time**: the keyboard's language, with somewhere to try it, and your time zone.
@@ -244,9 +267,12 @@ Started from the stick, **KalibreOS › Install on a Drive…**.
 
 ![Settings, Install](pictures/install.png)
 
-1. Choose the drive. **All of it is erased**, Windows and all.
+1. Choose the drive. **All of it is erased**, Windows and all. One that's in use can't be chosen: restart the computer to free it.
 2. Type your name, and a password of 8 characters or more, twice.
-3. **Install…**, then **Erase and Install**.
+3. **Install…**. Check the drive's name, size and serial number against its label, then **Erase and Install**. If a drive is plugged in or taken out while you're looking, you're asked to choose again.
+
+   ![The last question before a drive is erased](pictures/install-sure.png)
+
 4. When it says so, turn off, take the stick out, and turn on.
 
 The drive is encrypted. In most computers made since 2016 a security chip unlocks it, and you type the password once, at the lock screen. Without a chip you're asked at start-up too. **Nobody can get the password back for you.** The files on the stick stay on the stick: copy over what you want.

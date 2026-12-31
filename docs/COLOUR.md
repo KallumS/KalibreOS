@@ -1,6 +1,6 @@
 # Colours, sizes and words
 
-Good Idea's, and through it Apple's Human Interface Guidelines (Foundations). `ui/host/look.cpp` is where they live; `Look` is how a window asks.
+Good Idea's, and through it Apple's Human Interface Guidelines (Foundations). `ui/host/themes.cpp` is where they live; `Look` is how a window asks.
 
 | | Midnight Yellow | |
 |---|---|---|
@@ -11,7 +11,9 @@ Good Idea's, and through it Apple's Human Interface Guidelines (Foundations). `u
 | Ink | `#14171C` | Words on buttons and on yellow |
 | Focus | `#F2F4F7` | The ring round what the keyboard has |
 
-The other ten themes are turned from this one, as Good Idea's are. **Every word reads at 7:1** in all of them: where turning a colour would lose that, it's moved until it doesn't. `ui/host/test.cpp` checks.
+There are 20 themes, Kalibre's own, colour for colour. Five are light. A musician can make more in Settings › Appearance: eleven colours picked, the rest worked out by Kalibre's sums, so one file is the same theme in both. [0014](decisions/0014-kalibres-themes.md)
+
+**Every word reads at 7:1** in all of them, made ones too: a colour that would lose that is moved until it doesn't. `ui/host/test.cpp` checks, with 2,000 made at random.
 
 - Words are 13 pt Inter; a control is 28 pt tall. Sizes go through `Look.px()`, so Text Size (100 to 200%) reaches everything.
 - A change of state fades in 0.14 s. Switch it off in Settings › Appearance.

@@ -12,6 +12,7 @@ use kos_bus::{run, text, Fault, Hub, Peer, Result, Service};
 use release::Release;
 use serde_json::{json, Value};
 use std::io::Write;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
@@ -132,10 +133,27 @@ impl System {
         Ok(install::drives(&serde_json::from_str(&out)?))
     }
 
+    /// Takes hold of the drive that was chosen, or says why not. While it's
+    /// held, Linux can't give its place to another, even if it's pulled out:
+    /// so it's held first, then looked at again.
+    fn hold(&self, id: &str) -> Result<(Value, std::fs::File)> {
+        let drive = install::find(id, &self.drives()?)?.clone();
+        let path = text(&drive, "path")?;
+        let held = std::fs::File::open(path).map_err(|e| Fault(format!("The drive couldn’t be opened, so nothing was erased: {e}.")))?;
+        // Linux gives a drive to one alone only if nothing on it is in use,
+        // whether or not it's in a list of folders: a RAID, or part of a pool.
+        std::fs::OpenOptions::new().read(true).custom_flags(libc::O_EXCL).open(path).map_err(|_| install::in_use(&drive))?;
+        install::find(id, &self.drives()?)?;
+        Ok((drive, held))
+    }
+
     fn install(&self, p: &Value) -> Result<Value> {
-        let (disk, password, name) = (text(p, "drive")?, text(p, "password")?, text(p, "name")?);
-        install::check(disk, password, name, &self.drives()?)?;
-        kos_bus::log("system.install_started", json!({"drive": disk}));
+        let (id, password, name) = (text(p, "drive")?, text(p, "password")?, text(p, "name")?);
+        install::check(password, name)?;
+        let (drive, _held) = self.hold(id)?; // until it's done
+        let disk = text(&drive, "path")?;
+        let which = json!({"drive": drive["name"], "serial": drive["serial"], "at": disk});
+        kos_bus::log("system.install_started", which.clone());
         let system = std::fs::canonicalize("/run/current-system")?;
         let steps = install::plan(disk, &system.to_string_lossy(), Path::new("/dev/tpmrm0").exists());
         let mut chip = false;
@@ -171,7 +189,7 @@ impl System {
         let _ = run("umount", &["--recursive", install::AT]);
         let _ = run("cryptsetup", &["close", "kalibre-new"]);
         done?;
-        kos_bus::log("system.installed", json!({"drive": disk, "chip": chip}));
+        kos_bus::log("system.installed", json!({"which": which, "chip": chip}));
         Ok(json!({"chip": chip}))
     }
 }
