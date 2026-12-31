@@ -10,6 +10,10 @@ Newest first. KalibreOS is numbered by build.
 - The sound panel says when an interface isn't running at the rate or buffer you chose.
 - What was called the delay is now called what it is: how long one buffer lasts. The delay you hear is longer.
 
+**Safer**
+
+- An app is given the door to X11, where programs can watch each other's windows and keys, only if it can't draw a window without it: Kalibre, Windows programs, plug-ins' windows and Linux programs you add. Browser, Player and Text Editor no longer have it (0007).
+
 **Mended**
 
 - **Installing could have erased the wrong drive**, if the one chosen was taken out and another put in its place. A drive in use for something else could be chosen too.
