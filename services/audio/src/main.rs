@@ -8,6 +8,7 @@
 
 mod buffer;
 mod graph;
+mod measure;
 mod top;
 
 use buffer::Buffer;
@@ -27,6 +28,7 @@ struct Settings {
     size: u32,
     rate: u32, // 0: whatever is played
     routes: Vec<(String, String)>,
+    measured: Vec<Value>, // delays, as `measure` gives them, newest last
 }
 
 impl Settings {
@@ -39,10 +41,11 @@ impl Settings {
             size: v["buffer"].as_u64().map(|b| b as u32).filter(|b| buffer::SIZES.contains(b)).unwrap_or(buffer::FIRST),
             rate: v["rate"].as_u64().unwrap_or(48000) as u32,
             routes: routes.filter_map(|r| Some((r[0].as_str()?.into(), r[1].as_str()?.into()))).collect(),
+            measured: v["measured"].as_array().cloned().unwrap_or_default(),
         }
     }
     fn save(&self) -> Result<()> {
-        let v = json!({"auto": self.auto, "buffer": self.size, "rate": self.rate, "routes": self.routes});
+        let v = json!({"auto": self.auto, "buffer": self.size, "rate": self.rate, "routes": self.routes, "measured": self.measured});
         kos_bus::write_whole(&self.path, serde_json::to_string_pretty(&v)?.as_bytes())
     }
 }
@@ -59,11 +62,29 @@ struct State {
     differs: Option<String>,
     locked: bool,       // Recording Lock: nothing restarts the devices
     unset: bool,        // the engine hasn't been told yet
+    measuring: bool,    // nothing may change under it
 }
 
 impl State {
     fn new(settings: Settings, buffer: Buffer, locked: bool) -> State {
-        State { graph: Graph::default(), settings, buffer, late: 0, counts: Late::default(), load: 0.0, now: None, odd: 0, differs: None, locked, unset: false }
+        State { graph: Graph::default(), settings, buffer, late: 0, counts: Late::default(), load: 0.0, now: None, odd: 0, differs: None, locked, unset: false, measuring: false }
+    }
+    /// Why the buffer and rate have to stay as they are, if they do.
+    fn held(&self) -> Result<()> {
+        if self.locked {
+            return Err(LOCKED.into());
+        }
+        if self.measuring {
+            return Err("The delay is being measured. Wait a few seconds, then try again.".into());
+        }
+        Ok(())
+    }
+    /// The rate in use, when it's left to whatever is played.
+    fn rate(&self) -> u32 {
+        match self.settings.rate {
+            0 => self.now.as_ref().map_or(48000, |n| n.rate),
+            r => r,
+        }
     }
 }
 
@@ -92,9 +113,13 @@ impl Audio {
     /// Everything the Sound panel shows.
     fn view(&self) -> Value {
         let s = self.state.lock().unwrap();
-        let playing = s.now.as_ref().map_or(48000, |n| n.rate);
-        let (size, rate) = (s.buffer.size(), if s.settings.rate == 0 { playing } else { s.settings.rate });
+        let (size, rate) = (s.buffer.size(), s.rate());
+        // Only what was measured as things are now: another buffer is another delay.
+        let output = s.graph.first(false).and_then(|p| s.graph.owner(&p).map(|o| o.0.to_string()));
+        let measured = s.settings.measured.iter().rfind(|m| m["buffer"] == size && m["rate"] == rate && m["node"].as_str() == output.as_deref());
         let mut v = s.graph.view();
+        v["measured"] = json!(measured);
+        v["measuring"] = json!(s.measuring);
         v["buffer"] = json!(size);
         v["auto"] = json!(s.settings.auto);
         v["sizes"] = json!(buffer::SIZES);
@@ -226,13 +251,11 @@ impl Audio {
 
     fn set_buffer(&self, p: &Value) -> Result<Value> {
         let _turn = self.turn.lock().unwrap();
-        let (locked, was, rate) = {
+        let (was, rate) = {
             let s = self.state.lock().unwrap();
-            (s.locked, s.settings.size, s.settings.rate)
+            s.held()?;
+            (s.settings.size, s.settings.rate)
         };
-        if locked {
-            return Err(LOCKED.into());
-        }
         let auto = p["auto"] == json!(true);
         let size = if auto { was } else { p["size"].as_u64().unwrap_or(0) as u32 };
         if !buffer::SIZES.contains(&size) {
@@ -252,13 +275,11 @@ impl Audio {
             return Err("Choose a sample rate from 44.1 to 192 kHz.".into());
         }
         let _turn = self.turn.lock().unwrap();
-        let (locked, auto) = {
+        let auto = {
             let s = self.state.lock().unwrap();
-            (s.locked, s.settings.auto)
+            s.held()?;
+            s.settings.auto
         };
-        if locked {
-            return Err(LOCKED.into());
-        }
         self.set(auto, None, rate)?;
         kos_bus::log("sound.rate", json!({"rate": rate}));
         self.changed();
@@ -270,6 +291,9 @@ impl Audio {
     fn set_lock(&self, on: bool) -> Result<Value> {
         let _turn = self.turn.lock().unwrap();
         if on {
+            self.state.lock().unwrap().held().or_else(|e| if e.0 == LOCKED { Ok(()) } else { Err(e) })?;
+        }
+        if on {
             std::fs::write(&self.lock, "")?;
         } else if self.lock.exists() {
             std::fs::remove_file(&self.lock)?;
@@ -278,6 +302,68 @@ impl Audio {
         kos_bus::log("sound.lock", json!({"on": on}));
         self.changed();
         Ok(json!(true))
+    }
+
+    /// Plays bursts of hiss out of one port and listens for them at another,
+    /// with a cable between. Not for an AI: it makes a noise and listens.
+    fn measure(&self, p: &Value) -> Result<Value> {
+        let (out, back, size, rate, node, device) = {
+            let _turn = self.turn.lock().unwrap();
+            let mut s = self.state.lock().unwrap();
+            s.held()?; // nor is hiss put into a take
+            let named = |key: &str| p[key].as_str().map(String::from);
+            let out = named("out").or_else(|| s.graph.first(false)).ok_or("No output is connected. Plug your interface in, then try again.")?;
+            let back = named("in").or_else(|| s.graph.first(true)).ok_or("No input is connected. Plug your interface in, then try again.")?;
+            s.graph.check(&back, &out)?;
+            let (node, device) = s.graph.owner(&out).map(|(n, d)| (n.to_string(), d.to_string())).unwrap_or_default();
+            s.measuring = true;
+            (out, back, s.buffer.size(), s.rate(), node, device)
+        };
+        self.changed();
+        let folder = self.lock.with_file_name("");
+        let found = measure::run(&folder, rate, || self.join_measure(&out, &back));
+        let mut s = self.state.lock().unwrap();
+        s.measuring = false;
+        let kept = found.and_then(|samples| {
+            let ms = (samples as f64 * 1000.0 / f64::from(rate) * 100.0).round() / 100.0;
+            let m = json!({"samples": samples, "ms": ms, "buffer": size, "rate": rate, "out": out, "in": back, "node": node, "device": device});
+            let all = &mut s.settings.measured;
+            all.retain(|o| ["buffer", "rate", "node"].iter().any(|k| o[*k] != m[*k]));
+            all.push(m.clone());
+            if all.len() > 50 {
+                all.remove(0);
+            }
+            s.settings.save()?;
+            Ok(m)
+        });
+        drop(s);
+        self.changed();
+        let m = kept?;
+        kos_bus::log("sound.measured", json!({"device": m["device"], "ms": m["ms"], "buffer": size, "rate": rate}));
+        Ok(m)
+    }
+
+    /// The hiss to the recorder's left, the cable to its right, then the hiss to the cable.
+    fn join_measure(&self, out: &str, back: &str) -> Result<()> {
+        let until = Instant::now() + Duration::from_secs(6);
+        let (hiss, left, right) = loop {
+            {
+                let s = self.state.lock().unwrap();
+                let (from, to) = (s.graph.ports_of(measure::PLAYER, true), s.graph.ports_of(measure::RECORDER, false));
+                let side = |end: &str| to.iter().find(|p| p.ends_with(end)).cloned();
+                if let (Some(hiss), Some(left), Some(right)) = (from.first(), side("_FL"), side("_FR")) {
+                    break (hiss.clone(), left, right);
+                }
+            }
+            if Instant::now() > until {
+                return Err("The delay couldn’t be measured, as the sound engine didn’t answer. Try again.".into());
+            }
+            std::thread::sleep(Duration::from_millis(30));
+        };
+        for (from, to) in [(hiss.as_str(), left.as_str()), (back, right.as_str()), (hiss.as_str(), out)] {
+            run("pw-link", &[from, to])?;
+        }
+        Ok(())
     }
 
     /// What pw-top says, once a second, of every device and app.
@@ -306,7 +392,7 @@ impl Audio {
         s.differs = differs;
 
         let was = s.buffer.size();
-        let running = seen.iter().any(|t| t.running) && !s.locked;
+        let running = seen.iter().any(|t| t.running) && s.held().is_ok();
         let grown = s.buffer.heard(new, running, Instant::now());
         let rate = s.settings.rate;
         drop(s);
@@ -338,6 +424,7 @@ impl Service for Audio {
             "disconnect" => self.connect(text(p, "from")?, text(p, "to")?, false),
             "set_buffer" => self.set_buffer(p),
             "set_rate" => self.set_rate(p),
+            "measure" => self.measure(p),
             "set_lock" => self.set_lock(p["on"] == json!(true)),
             "set_default" => {
                 run("wpctl", &["set-default", &id(p)?])?;

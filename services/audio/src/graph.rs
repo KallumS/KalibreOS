@@ -108,6 +108,24 @@ impl Graph {
         device.then(|| (n["title"].as_str().unwrap_or("The device"), chosen))
     }
 
+    /// The first way in or out of the device in use: `out` for a microphone's
+    /// side, which sound comes out of.
+    pub fn first(&self, out: bool) -> Option<String> {
+        let chosen = self.defaults.get(if out { "default.audio.source" } else { "default.audio.sink" })?;
+        self.ports.values().find(|p| p.out == out && !p.midi && self.nodes.get(&p.node).is_some_and(|n| n["name"] == chosen.as_str())).and_then(|p| self.full_name(p))
+    }
+
+    /// The name and title of what a port belongs to.
+    pub fn owner(&self, port: &str) -> Option<(&str, &str)> {
+        let n = self.nodes.get(&self.port(port)?.1.node)?;
+        Some((n["name"].as_str()?, n["title"].as_str()?))
+    }
+
+    /// The ports of whatever has this name, going in or out.
+    pub fn ports_of(&self, name: &str, out: bool) -> Vec<String> {
+        self.ports.values().filter(|p| p.out == out && !p.monitor).filter_map(|p| self.full_name(p)).filter(|f| f.strip_prefix(name).is_some_and(|r| r.starts_with(':'))).collect()
+    }
+
     /// Both ends are here, and they aren't joined.
     pub fn can_join(&self, from: &str, to: &str) -> bool {
         match (self.port(from), self.port(to)) {
@@ -188,6 +206,17 @@ mod tests {
         let v = g.view();
         assert_eq!(v["nodes"][0]["outputs"].as_array().unwrap().len(), 1);
         assert_eq!(v["nodes"][1]["outputs"].as_array().unwrap().len(), 0);
+    }
+
+    #[test]
+    fn knows_the_first_way_in_and_out() {
+        let mut g = graph();
+        assert_eq!(g.first(false), None, "nothing's been chosen");
+        g.take(vec![json!({"id": 5, "type": "PipeWire:Interface:Metadata", "metadata": [{"key": "default.audio.sink", "value": {"name": "card"}}]})]);
+        assert_eq!(g.first(false).as_deref(), Some("card:in_1"));
+        assert_eq!(g.owner("card:in_1"), Some(("card", "card")));
+        assert_eq!(g.ports_of("Kalibre", true), ["Kalibre:out_1", "Kalibre:midi"]);
+        assert!(g.ports_of("Kal", true).is_empty());
     }
 
     #[test]

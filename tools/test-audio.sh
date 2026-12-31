@@ -28,7 +28,7 @@ engine() { pw-metadata -n settings 0 | sed -n "s/.*key:'$1' value:'\([0-9]*\)'.*
 
 start "$where/kos-audio"
 for _ in $(seq 50); do [ -S "$KOS_RUN/audio.sock" ] && break; sleep 0.1; done
-pw-play --target speakers "$T/tone.wav" > /dev/null 2>&1 & pids+=($!)
+pw-play --target speakers "$T/tone.wav" > /dev/null 2>&1 & tone=$!; pids+=($tone)
 expect "it sees what the engine is really running at" "$(until_says 48000 state '{}' now rate)" 48000
 expect "a rate is set" "$(ask set_rate '{"rate": 96000}')" true
 expect "the engine has it" "$(engine clock.force-rate)" 96000
@@ -45,6 +45,20 @@ ask set_rate '{"rate": 96000}' > /dev/null
 ask set_lock '{"on": true}' > /dev/null
 expect "nothing changes under Recording Lock" "$(ask set_rate '{"rate": 48000}' | grep -c 'Recording Lock is on')$(engine clock.force-rate)" 196000
 ask set_lock '{"on": false}' > /dev/null
+# Two cables between the speakers and an input, one 20 ms longer than the
+# other. What's measured has to differ by just that.
+kill "$tone"; sleep 1
+for c in 10 30; do pw-loopback -d 0.0$c -C speakers -i '{ stream.capture.sink=true }' -o "{ media.class=Audio/Source node.name=cable$c }" > "$T/cable$c.log" 2>&1 & pids+=($!); done
+sleep 2
+for c in 10 30; do
+  port=$(pw-link -o | grep -m1 "^cable$c:")
+  ask measure "{\"out\": \"speakers:playback_FL\", \"in\": \"$port\"}" samples > "$T/samples$c"; echo "      a cable of $c ms, from $port: $(cat "$T/samples$c") samples at 96 kHz"
+done
+expect "a delay is measured to the sample" "$(python3 -c "
+a, b = (open(f'$T/samples{c}').read().strip() for c in (10, 30))
+print('yes' if a.isdigit() and b.isdigit() and abs(int(b) - int(a) - 1920) <= 1 and 960 <= int(a) < 960 + 8 * 256 else a + ' and ' + b)")" yes
+expect "with no cable, it says so" "$(ask measure '{"out": "speakers:playback_FL", "in": "mic:capture_FL"}' | grep -c 'Nothing came back')" 1
+expect "and nothing it heard is left behind" "$(find "$T" -name 'measure-*' | wc -l | tr -d ' ')" 0
 kill "${pids[1]}"; sleep 1   # own-sound.sh starts PipeWire second
 expect "with no engine, a change isn’t said to have worked" "$(ask set_rate '{"rate": 44100}' | grep -c '^wrong:')" 1
 expect "and what was set stays" "$(ask state '{}' rate)" 96000

@@ -4,6 +4,7 @@ Newest first. KalibreOS is numbered by build.
 
 ## The next build
 
+- **The real delay, measured**: Settings › Sound › Delay, with a cable from an output of your interface to an input.
 - **Recording Lock**, in the sound panel and Settings › Sound: the buffer and rate stay as they are during a take.
 - **Installing asks about the drive by name, size and serial number.**
 - The sound panel says when an interface isn't running at the rate or buffer you chose.

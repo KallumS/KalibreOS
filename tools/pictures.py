@@ -34,7 +34,7 @@ SOUND = {
     ],
     "links": [["Browser:output_FL", "Kalibre:in_1"], ["Browser:output_FR", "Kalibre:in_2"], ["Kalibre:out_1", "interface-out:playback_1"], ["Kalibre:out_2", "interface-out:playback_2"],
               ["interface-in:capture_1", "Kalibre:in_1"], ["keyboard:out", "Kalibre:midi_in"]],
-    "buffer": 64, "buffer_ms": 1.33, "auto": True, "sizes": [16, 32, 64, 128, 256, 512, 1024], "rate": 48000, "late": 0, "load": 0.12, "routes": [], "locked": False, "differs": None, "now": {"device": "Studio Interface", "buffer": 64, "rate": 48000, "own_rate": 48000},
+    "buffer": 64, "buffer_ms": 1.33, "auto": True, "sizes": [16, 32, 64, 128, 256, 512, 1024], "rate": 48000, "late": 0, "load": 0.12, "routes": [], "locked": False, "differs": None, "measuring": False, "measured": {"ms": 6.6, "samples": 317, "buffer": 64, "rate": 48000, "device": "Studio Interface"}, "now": {"device": "Studio Interface", "buffer": 64, "rate": 48000, "own_rate": 48000},
 }
 SYSTEM = {
     "about": {"build": 27, "portable": True, "undone": None, "chip": True, "kernel": "6.18.70-rt", "busy": None, "updates": ""},
@@ -83,7 +83,7 @@ def pictures(home):
         ("connections", "explorer", (1200, 700), {"way": "connections", "how": "project"}),
         ("connections-people", "explorer", (1100, 500), {"way": "connections", "how": "person"}),
         ("search", "explorer", (1100, 500), {"way": "search", "search": "drum loop 96"}),
-        ("sound", "settings", (1180, 860), page("Sound")),
+        ("sound", "settings", (1180, 1240), page("Sound")),
         ("patchbay", "settings", (1200, 800), page("Connections")),
         ("network", "settings", (1180, 520), page("Network")),
         ("bluetooth", "settings", (1180, 520), page("Bluetooth")),

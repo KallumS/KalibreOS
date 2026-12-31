@@ -47,6 +47,7 @@ Every app, whatever it speaks, becomes a node in PipeWire's graph. Each cycle, t
 - Priorities, highest first: sound's interrupts (90), PipeWire (88), an app's own sound threads (below 80), everything else. An app's sound thread that never rests for half a minute is stopped; sooner could be only a song too heavy for the buffer, which grows by itself.
 - The buffer is `kos-audio`'s (`buffer.rs`): from 64 samples, doubled when blocks come late, tried smaller after ten quiet minutes. Recording Lock stops it.
 - A rate or buffer is asked for, read back, then kept. PipeWire says nothing when it won't use one, so what it's really running at is read from `pw-top` each second (`top.rs`) and any difference is shown ([0015](decisions/0015-sound-settings-that-are-true.md)).
+- The real delay is measured by one recorder with two sides: the hiss as sent, and as it comes back by a cable (`measure.rs`). Never time it by two programs' clocks. An AI isn't offered it, as it makes a noise and listens.
 - Three doors: `pipewire-0` (KalibreOS's own), `kalibre/sound-record`, `kalibre/sound-play`. An app is given one of the last two, and PipeWire knows what it may do by which it came through. `system/audio/play-only.lua` holds that wall and `tools/test-sound.sh` attacks it.
 
 ## How it starts, updates and goes back

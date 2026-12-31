@@ -26,12 +26,35 @@ Page {
         onChosen: v => me.ask("audio", "set_buffer", v ? { size: v } : { auto: true })
     }
     Hint {
-        text: (me.s.buffer ? "Now " + me.s.buffer + " samples: " + me.s.buffer_ms.toFixed(1) + " ms of sound at a time. The delay you hear is longer, as your interface and its cable add their own. " : "")
+        text: (me.s.buffer ? "Now " + me.s.buffer + " samples: " + me.s.buffer_ms.toFixed(1) + " ms of sound at a time. The delay you hear is longer: it can be measured below. " : "")
               + (me.s.late ? me.s.late + " blocks have come late since this computer started. " : "")
               + "Automatic starts at 64 and goes up only when this computer can’t keep up. Smaller is quicker to answer; larger is safer with many plug-ins."
     }
     Part { text: "Rate" }
     Tabs { width: parent.width; enabled: !me.s.locked; opacity: enabled ? 1 : 0.45; value: me.s.rate; choices: (me.s.rates || [44100, 48000, 88200, 96000, 192000]).map(r => ({ label: r / 1000 + " kHz", value: r })); onChosen: v => me.ask("audio", "set_rate", { rate: v }) }
+
+    // The real delay, by a cable from an output to an input.
+    readonly property var from: (outs.find(n => n.default) || { inputs: [] }).inputs.filter(p => !p.midi)
+    readonly property var back: (ins.find(n => n.default) || { outputs: [] }).outputs.filter(p => !p.midi)
+    property string outPort: ""
+    property string inPort: ""
+    readonly property string useOut: (from.find(p => p.port === outPort) || from[0] || { port: "" }).port
+    readonly property string useIn: (back.find(p => p.port === inPort) || back[0] || { port: "" }).port
+    // As it's written on an interface, not as the engine has it.
+    function plain(port) { return port.replace(/^playback_/, "Output ").replace(/^capture_/, "Input ").replace(/ FL$/, " Left").replace(/ FR$/, " Right") }
+    Part { text: "Delay" }
+    Words {
+        width: parent.width; wrapMode: Text.Wrap
+        text: me.s.measuring ? "Measuring. This takes about five seconds…"
+            : me.s.measured ? me.s.measured.ms.toFixed(1) + " ms, in and out through " + me.s.measured.device + ". Measured at this buffer and rate."
+            : "Not measured yet at this buffer and rate."
+    }
+    Hint { text: "To measure it, join an output of your interface to an input with a cable. First turn your speakers and headphones right down, switch off direct monitoring and phantom power (48V) on the interface, and close other music apps. You may hear five short bursts of hiss." }
+    Hint { visible: me.from.length > 1; text: "The cable goes from" }
+    Tabs { visible: me.from.length > 1; width: parent.width; value: me.useOut; choices: me.from.map(p => ({ label: me.plain(p.title), value: p.port })); onChosen: v => me.outPort = v }
+    Hint { visible: me.back.length > 1; text: "to" }
+    Tabs { visible: me.back.length > 1; width: parent.width; value: me.useIn; choices: me.back.map(p => ({ label: me.plain(p.title), value: p.port })); onChosen: v => me.inPort = v }
+    Press { label: "Measure the Delay"; enabled: !me.s.measuring && !me.s.locked && me.useOut !== "" && me.useIn !== ""; onPressed: me.ask("audio", "measure", { out: me.useOut, "in": me.useIn }) }
 
     component Devices: Rows {
         property var of: []

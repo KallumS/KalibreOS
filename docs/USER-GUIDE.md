@@ -53,7 +53,7 @@ Plug an interface in and it's ready. There's no driver to install or choose, and
 
 Press **Sound** in the bar for the usual things: the buffer, which output, how loud, what's playing. **Late** counts the times sound wasn't ready when it was due; each can be a click.
 
-**The buffer** is how much sound is prepared at a time. Smaller is quicker to answer when you play; bigger is easier on the computer. **One Buffer** is how long that lasts. The delay you hear, from playing a note to hearing it, is longer: sound waits for a buffer going in and another coming out, and your interface and its cable add their own. KalibreOS can't measure that yet.
+**The buffer** is how much sound is prepared at a time. Smaller is quicker to answer when you play; bigger is easier on the computer. **One Buffer** is how long that lasts. The delay you hear, from playing a note to hearing it, is longer: sound waits for a buffer going in and another coming out, and your interface and its cable add their own. It can be [measured](#the-real-delay).
 
 - **Automatic** starts at 64 samples (1.3 ms of sound), goes up when the computer can't keep up, and tries smaller again once it's been quiet for ten minutes. Leave it here.
 - Choose a number, 16 to 1024, and it stays there, clicks or not.
@@ -61,6 +61,17 @@ Press **Sound** in the bar for the usual things: the buffer, which output, how l
 **Recording Lock** keeps the buffer and the rate as they are, whoever or whatever would change them. Switch it on before a take: changing either restarts your interface, which would leave a gap. The buffer can't grow while it's on, so choose one with room to spare first. It's off again when the computer next starts.
 
 If your interface isn't running at the rate or buffer you chose, the sound panel says so, and what to choose instead.
+
+### The real delay
+
+**Settings › Sound › Delay** measures how long sound takes to go out through your interface and come back in. That's also how long after you play or sing you hear it back through an app.
+
+1. Turn your speakers and headphones right down.
+2. On the interface, switch off **direct monitoring** and **phantom power** (48V). With a cable from an output to an input, direct monitoring can howl.
+3. Join an output to an input with a cable, and choose those two in Settings.
+4. Close other music apps, then press **Measure the Delay**. Five short bursts of hiss are played.
+
+It's kept for that interface, buffer and rate. Choose another buffer and measure again to compare them. What the input hears is thrown away as soon as it's been measured.
 
 **Settings › Sound** has the rest: the rate (48 kHz to begin with; 44.1 to 192), and every output and input with its own level and **Mute**. Press an output or input to use it for every app that hasn't chosen another.
 
