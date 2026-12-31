@@ -12,6 +12,7 @@ Newest first. KalibreOS is numbered by build.
 
 **Safer**
 
+- Updates have a key, so a build can be released and computers can check that an update is ours. A computer with an earlier build on it has no key, and needs this one written to the stick or installed again.
 - An app is given the door to X11, where programs can watch each other's windows and keys, only if it can't draw a window without it: Kalibre, Windows programs, plug-ins' windows and Linux programs you add. Browser, Player and Text Editor no longer have it (0007).
 
 **Mended**

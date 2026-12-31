@@ -81,4 +81,5 @@ KalibreOS has been built and tried on machines with no sound card, no graphics c
 
 ## Yours to do
 
-- **The key for updates.** Run `tools/new-signing-key.sh` once and follow what it says. Until then builds are made, but can't be released, and computers can't update to them. **A computer with Build 41 or older on it has no key, so it can never update itself**: write the first build with one to the stick, or install it again.
+- **Computers set up before the key.** The key for updates was made on 31 December 2026. A computer with an earlier build on it has no key, so **it can never update itself**: write a newer build to the stick, or install it again.
+- **Keep the key's secret half safe.** Without it, computers with KalibreOS on them can't be updated. Never make a second key.
