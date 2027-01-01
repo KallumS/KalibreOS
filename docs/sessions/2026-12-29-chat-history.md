@@ -1,10 +1,10 @@
-# The conversation that followed an outside review (29 to 31 December 2026)
+# The conversation that followed an outside review (29 December 2026 to 1 January 2027)
 
-From the review's findings to the measured delay, and merging it all. The log, much shorter, is in [2026-12-29.md](2026-12-29.md).
+From the review's findings to the measured delay, merging it all, and the key for updates. The log, much shorter, is in [2026-12-29.md](2026-12-29.md).
 
 What you and Claude said is here in full. Each thing Claude did is one line, without its result; commands and pictures looked at are only counted. Email addresses, keys and the machinery's own notes are left out. Times are UTC.
 
-7 messages from you, 25 from Claude, 71 things done.
+11 messages from you, 34 from Claude, 87 things done.
 
 ## You (2026-12-29 13:38)
 
@@ -489,3 +489,138 @@ The page has no email addresses, keys, folder paths or other projects in it, so 
 
 - *Bash*: Add the chat and log to the repo, push, and confirm nothing is left unmerged
 - *mcp__ccd_turn__update_plan*: 4
+
+## Claude (2026-12-31 00:08)
+
+The build for the first merge is queued ahead of the final one and would only test an older version, so I'll cancel it.
+
+- *Bash*: Cancel the outdated build and confirm the final one starts
+- *mcp__ccd_turn__wrap_up*: All three open KalibreOS pull requests are merged, this chat is saved in the repo, and your copy matches GitHub. The three changes haven't …
+
+## Claude (2026-12-31 00:09)
+
+You can clear the session: everything is merged, saved and pushed. The one thing still to come is GitHub's test of the merged version.
+
+- **Pull requests:** all three are merged and none are left open: [#5, the review's fixes](https://github.com/KallumS/KalibreOS/pull/5), [#6, the delay measurement](https://github.com/KallumS/KalibreOS/pull/6) and [#2, X11 only for apps that need it](https://github.com/KallumS/KalibreOS/pull/2). #2 clashed only in the list of changes, and I kept both sides.
+- **Repo:** your copy on this Mac matches GitHub, with nothing unsaved.
+- **Chat:** it's saved in [the 29 December conversation](2026-12-29-chat-history.md), with a shorter [log](2026-12-29.md) of what was done and what's left. The repo is public, so I checked it for email addresses, keys and private folders, and found none. My last few messages came after the save, so they aren't in it.
+
+**Check this build before using it:** each change passed its own tests, but the three haven't been tested together yet. [The final build](https://github.com/KallumS/KalibreOS/actions/runs/52867797798) is queued and should take about 35 minutes once it starts. If it gets a green tick, use the image from that page. If it gets a red cross, don't use it; start a new session and ask me to look at it. I cancelled two older builds that it replaces.
+
+#### Still to do
+1. Run `tools/new-signing-key.sh` once. Nothing can be released until you do.
+2. Try the new installer only on a drive with nothing you'd miss, as it hasn't done a full install yet.
+3. Measure your interface's delay at buffers of 64, 128 and 256. Those will be the first real results.
+4. Open Browser, Player and Text Editor once on a real computer, because #2 changed how they're allowed to draw their windows.
+
+## You (2026-12-31 12:00)
+
+Do this: Run tools/new-signing-key.sh once. Nothing can be released until you do.
+
+## Claude (2026-12-31 12:00)
+
+I'll read the script before running it, because it shows a secret key that mustn't end up in this chat.
+
+- *mcp__ccd_turn__update_plan*: I'll check what the key script does, then make the key without its secret half appearing in this chat.
+- *Bash*: Read the key script and everywhere the key is used
+- *Bash*: Check for an existing key, the secret names on GitHub and the final build
+
+## Claude (2026-12-31 12:00)
+
+There's no key yet, so it's safe to make one. I'll send the script's output straight to a private file in your home folder, outside the public repo, and test the key without displaying it.
+
+- *Bash*: Make the update key with its secret kept in a private file, and test that both halves match
+- *mcp__ccd_turn__update_plan*: 3
+- *mcp__ccd_turn__wrap_up*: The update key is made, and a test signature with it worked. Releases are still blocked: the secret half has to be added to GitHub and back…
+
+## Claude (2026-12-31 12:01)
+
+The update key is made, and a test signature with it worked. Releases are still blocked until you do the two steps below, because the secret half is yours to handle. I kept it out of this chat.
+
+- **Secret half:** `~/KalibreOS-signing-key.pem`, outside the repo and readable only by your account.
+- **Public half:** [system/updates.pub](../../system/updates.pub), safe to publish but not committed yet.
+
+#### What you need to do
+1. **Add the secret to GitHub.** This sends it straight from the file without showing it:
+
+```bash
+gh secret set KOS_SIGNING_KEY -R KallumS/KalibreOS < ~/KalibreOS-signing-key.pem
+```
+
+2. **Back it up in your password manager.** This copies it to your clipboard, ready to paste into a new secure note. Don't paste it here.
+
+```bash
+pbcopy < ~/KalibreOS-signing-key.pem
+```
+
+**Don't skip the backup.** GitHub won't show you the secret again, and if you lose it, computers that already have KalibreOS with this key can't be updated.
+
+Once both are done, tell me and I'll commit and push the public half. After that, you can delete the file from your home folder. **Don't run the key script again**, as there should only ever be one key.
+
+#### The merged build passed
+[The final build](https://github.com/KallumS/KalibreOS/actions/runs/52867797798) of all three pull requests passed every check, so its image is fine to try. It was built before this key existed, so a computer you install it on won't be able to update itself. If you're installing rather than just running from the stick, wait for the next build after I push the key.
+
+## You (2026-12-31 12:09)
+
+Both done, push it
+
+- *mcp__ccd_turn__update_plan*: I'll confirm the secret is on GitHub, then commit and push the public half.
+- *Bash*: Confirm the secret's name is on GitHub and find the docs that say there's no key
+
+## Claude (2026-12-31 12:10)
+
+The secret is on GitHub. I'll commit the public half, and correct the docs that say there's no key yet in the same commit.
+
+- *Bash*: Commit and push the public key with corrected docs, then look for the new build
+- *mcp__ccd_turn__update_plan*: 3
+- *mcp__ccd_turn__wrap_up*: The public half of the update key is on main, and the secret is on GitHub. Build 49 is running now and is the first to sign an update and c…
+
+## Claude (2026-12-31 12:10)
+
+The update key is now set up: the public half is on `main`, and the secret is on GitHub. Nothing has been released yet.
+
+[Build 49](https://github.com/KallumS/KalibreOS/actions/runs/52962117967) is running now and should take about 35 minutes. It's the first build to sign an update with your secret and check it against the public half, the way a computer would. It's therefore also the real test that the secret was added correctly.
+
+- **Green tick:** the key works. Use this build's image if you're installing, because it's the first that can update itself.
+- **Red cross:** don't install it. Ask me to look at it, in this session or a new one.
+
+Once Build 49 has passed and you've checked that the key opens in your password manager, you can delete the copy in your home folder:
+
+```bash
+rm ~/KalibreOS-signing-key.pem
+```
+
+I also updated the docs that said there was no key. They now say that a computer set up with an earlier build can't update itself, so it needs a newer build written to the stick or installed again.
+
+Before your first release, I'd still try a full install on a drive with nothing you'd miss, as the new installer hasn't been through one yet.
+
+## You (2027-01-01 12:08)
+
+Did the build pass?
+
+- *Bash*: Read build 49's result and its update-signing step
+
+## Claude (2027-01-01 12:09)
+
+Yes, [Build 49](https://github.com/KallumS/KalibreOS/actions/runs/52962117967) passed every check, and the update key works. The build signed an update with your secret, then checked it against the public half the way a computer would.
+
+- **Use Build 49's image to install.** It's the first that can update itself. It's at the bottom of that page under **Artifacts**, for 14 days from 31 December.
+- **You can now make a release.** Nothing has been released yet. The steps that only run for a release were skipped, as they should be, so those are still untried.
+- **You can delete the key file** in your home folder, once you've checked the key opens in your password manager:
+
+```bash
+rm ~/KalibreOS-signing-key.pem
+```
+
+Two things are still untested: a full install with the new installer, and a computer actually updating itself from a release. I'd try the install before releasing, on a drive with nothing you'd miss.
+
+## You (2027-01-01 12:10)
+
+Ensure the docs and repo are backed up as I'm about to clear the chat
+
+## Claude (2027-01-01 12:10)
+
+I'll bring the saved chat and log up to date with everything since the last backup, then check nothing is left unpushed.
+
+- *mcp__ccd_turn__update_plan*: I'll save the rest of this chat, update the log, and check the repo matches GitHub.
+- *Bash*: Check the repo's state, write the chat to a scratch page and search it for private details
